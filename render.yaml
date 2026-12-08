@@ -1,6 +1,14 @@
+databases:
+  - name: aether-os-db
+    plan: free
+    region: ohio
+    databaseName: aether_os_db
+    user: aether_os_db_user
+    postgresMajorVersion: 18
+
 services:
   - type: web
-    name: aether-os-api
+    name: aether-os
     runtime: node
     plan: free
     region: ohio
@@ -10,6 +18,8 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: aether-os-db
+          property: connectionString
       - key: SESSION_SECRET
-        generateValue: true
+        sync: false
