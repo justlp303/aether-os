@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b20">
+  <title>Aether OS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✦</span><span>AETHER <b>OS</b></span></div>
+    <div class="top-status"><span class="status-dot"></span> Aether Workspace <span id="clock">--:--</span></div>
+  </header>
+
+  <main class="desktop">
+    <section class="welcome">
+      <p class="eyebrow">YOUR PERSONAL DIGITAL SPACE</p>
+      <h1>Welcome to <span>Aether.</span></h1>
+      <p class="welcome-copy">Your apps. Your files. Your world.</p>
+    </section>
+
+    <div class="desktop-icons" aria-label="Applications">
+      <button class="desktop-icon" data-app="ai"><span class="app-icon ai-icon">✦</span><span>Aether AI</span></button>
+      <button class="desktop-icon" data-app="mail"><span class="app-icon mail-icon">✉</span><span>Aether Mail</span></button>
+      <button class="desktop-icon" data-app="video"><span class="app-icon video-icon">▶</span><span>Aether Video</span></button>
+      <button class="desktop-icon" data-app="files"><span class="app-icon files-icon">▰</span><span>My Files</span></button>
+    </div>
+
+    <section class="window" id="app-window" hidden aria-label="Application window">
+      <div class="window-bar">
+        <div class="window-title"><span class="mini-mark">✦</span><span id="window-name">Aether AI</span></div>
+        <div class="window-controls">
+          <button id="minimize-window" aria-label="Minimize">−</button>
+          <button id="close-window" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div class="window-content" id="window-content"></div>
+    </section>
+  </main>
+
+  <nav class="dock" aria-label="Taskbar">
+    <button class="dock-launcher" id="launcher" aria-label="Open app launcher">✦</button>
+    <span class="dock-divider"></span>
+    <button class="dock-app" data-app="ai" title="Aether AI">✧</button>
+    <button class="dock-app" data-app="mail" title="Aether Mail">✉</button>
+    <button class="dock-app" data-app="video" title="Aether Video">▶</button>
+    <div class="dock-spacer"></div>
+    <span class="dock-time" id="dock-time">--:--</span>
+  </nav>
+  <script src="script.js"></script>
+</body>
+</html>
