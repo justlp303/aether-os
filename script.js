@@ -1,4 +1,4 @@
-const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account"};
+const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account",admin:"Aether Admin"};
 const win=document.querySelector("#app-window"),winTitle=document.querySelector("#window-name"),content=document.querySelector("#window-content");let current=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function panel(title,description){const p=el("section","app-panel");p.append(el("h2","",title),el("p","muted",description));return p}
@@ -13,6 +13,7 @@ function openApp(id){if(!appInfo[id])return;current=id;winTitle.textContent=appI
  else if(id==="settings")renderSettings();
  else if(id==="system")renderSystem();
  else if(id==="account")renderAccount();
+ else if(id==="admin")renderAdmin();
  else if(id==="mail"){renderMail()}else if(id==="video"){renderVideo()}
 }
 function closeApp(){win.hidden=true;content.replaceChildren();current=null}
@@ -41,6 +42,30 @@ function renderTasks(){const p=panel("Tasks","A small checklist saved locally.")
 function renderCalendar(){const p=panel("Calendar","Your local date and time.");const d=new Date();p.append(el("h1","calendar-date",d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})),el("p","muted","A synced calendar with reminders will be added with account and notification services."));content.append(p)}
 function renderSettings(){const p=panel("Settings","Personalize this browser workspace.");const label=el("label","setting-row","Accent glow");const select=el("select");[["purple","Violet"],["blue","Blue"],["pink","Pink"]].forEach(([v,n])=>{const o=el("option","",n);o.value=v;select.append(o)});select.value=read("accent","purple");select.onchange=()=>{write("accent",select.value);applyAccent()};label.append(select);const reset=el("button","small-button","Clear local Aether data");reset.onclick=()=>{if(confirm("Clear notes, tasks, and file-name entries stored in this browser?")){["notes","tasks","files"].forEach(k=>localStorage.removeItem("aether-"+k));openApp("settings")}};p.append(label,reset,el("p","notice","Theme and app data currently save only in this browser profile."));content.append(p)}
 function applyAccent(){const a=read("accent","purple");document.documentElement.style.setProperty("--purple",a==="blue"?"#65d5ff":a==="pink"?"#f28bdb":"#a78bfa")}applyAccent();
+
+function ensureAdminIcon(){
+ if(document.querySelector('[data-app="admin"]'))return;
+ const b=el("button","desktop-icon");b.dataset.app="admin";
+ const icon=el("span","app-icon admin-icon","✧");const label=el("span","","Admin");
+ b.append(icon,label);b.addEventListener("click",()=>openApp("admin"));
+ document.querySelector(".desktop-icons").append(b);
+}
+function removeAdminIcon(){document.querySelector('[data-app="admin"]')?.remove();if(current==="admin")closeApp()}
+function renderAdmin(){
+ const p=panel("Aether Admin","Private admin console. You can inspect registered accounts, cloud uploads, Aether Video posts, synced workspace data, and Aether Mail. This is read-only; passwords and login tokens are never shown.");
+ const status=el("p","muted","Loading accounts…"),layout=el("div","admin-layout"),users=el("div","admin-users"),detail=el("div","admin-detail","Select an account to inspect its Aether data.");
+ layout.append(users,detail);p.append(status,layout,el("p","notice","Admin access is restricted by the server to the signed-in usernames justlp303 and justlp566. Account owners should tell users that admins can view their uploaded and synced content."));content.append(p);
+ async function loadUsers(){try{const result=await AetherAPI.adminUsers();users.replaceChildren();status.textContent=result.users.length+" registered account(s).";if(!result.users.length)users.append(el("p","muted","No accounts yet."));result.users.forEach(u=>{const b=el("button","admin-user"),name=el("strong","",u.username),meta=el("span","muted",u.file_count+" files · "+u.post_count+" posts · "+u.mail_count+" messages");b.append(name,meta);b.onclick=()=>loadUser(u.id);users.append(b)})}catch(e){status.textContent=e.message;detail.textContent="Admin data could not be loaded."}}
+ async function loadUser(id){detail.replaceChildren(el("p","muted","Loading account data…"));try{const d=await AetherAPI.adminUser(id);detail.replaceChildren();detail.append(el("h3","",d.user.username),el("p","muted","Joined "+new Date(d.user.created_at).toLocaleString()));
+ const section=(heading)=>{detail.append(el("h4","admin-heading",heading))};
+ section("Synced workspace");if(!d.state.length)detail.append(el("p","muted","No synced notes, tasks, or settings."));d.state.forEach(s=>{const card=el("article","admin-card");card.append(el("strong","",s.state_key+" · updated "+new Date(s.updated_at).toLocaleString()));const pre=el("pre","admin-pre",JSON.stringify(s.data,null,2));card.append(pre);detail.append(card)});
+ section("Cloud files");if(!d.media.length)detail.append(el("p","muted","No cloud files."));d.media.forEach(f=>{const card=el("article","admin-card"),title=el("strong","",f.original_filename||f.resource_type),meta=el("p","muted",f.resource_type+" · "+formatBytes(Number(f.bytes)||0)+" · "+new Date(f.created_at).toLocaleString());card.append(title,meta);if(f.resource_type==="image"){const m=el("img","admin-preview");m.src=f.secure_url;m.alt=f.original_filename||"User uploaded image";card.append(m)}else if(f.resource_type==="video"){const m=el("video","admin-preview");m.src=f.secure_url;m.controls=true;card.append(m)}const a=el("a","admin-link","Open cloud file");a.href=f.secure_url;a.target="_blank";a.rel="noopener noreferrer";card.append(a);detail.append(card)});
+ section("Aether Video posts");if(!d.posts.length)detail.append(el("p","muted","No posts."));d.posts.forEach(post=>{const card=el("article","admin-card");card.append(el("strong","",post.caption||"(No caption)"),el("p","muted",new Date(post.created_at).toLocaleString()));if(post.resource_type==="image"){const m=el("img","admin-preview");m.src=post.secure_url;m.alt="Post image";card.append(m)}else{const m=el("video","admin-preview");m.src=post.secure_url;m.controls=true;card.append(m)}detail.append(card)});
+ section("Aether Mail");if(!d.messages.length)detail.append(el("p","muted","No messages."));d.messages.forEach(m=>{const card=el("article","admin-card");card.append(el("strong","",m.subject||"(No subject)"),el("p","muted","From "+m.sender+" to "+m.recipient+" · "+new Date(m.created_at).toLocaleString()),el("p","",m.body));detail.append(card)});
+ }catch(e){detail.replaceChildren(el("p","notice",e.message))}}
+ loadUsers();
+}
+
 function renderSystem(){const p=panel("System Information","Aether OS browser edition");[["Platform",navigator.platform],["Browser",navigator.userAgent],["Language",navigator.language],["Screen",screen.width+" × "+screen.height],["Storage","Browser local storage"]].forEach(([k,v])=>{const row=el("div","info-row");row.append(el("b","",k),el("span","",v));p.append(row)});p.append(el("p","notice","This is a web desktop, not an operating system installed on your computer. It cannot manage hardware or replace your system settings."));content.append(p)}
 
 function renderAccount(){
@@ -55,11 +80,11 @@ function renderAccount(){
  signIn.onclick=()=>mode(false);signUp.onclick=()=>mode(true);mode(false);form.append(username,password,submit);
  const sync=el("button","primary-button","Sync Notes, Tasks & Settings");sync.type="button";sync.hidden=true;
  const signout=el("button","small-button","Sign out");signout.type="button";signout.hidden=true;
- async function loggedIn(user){status.textContent="Signed in: "+user.username+".aether.mail";form.hidden=true;sync.hidden=false;signout.hidden=false;}
+ async function loggedIn(user){status.textContent="Signed in: "+user.username+".aether.mail";form.hidden=true;sync.hidden=false;signout.hidden=false;if(user.isAdmin)ensureAdminIcon();else removeAdminIcon();}
  async function check(){try{const r=await AetherAPI.me();await loggedIn(r.user)}catch{}}
  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;msg.textContent="Working…";try{const result=creating?await AetherAPI.signup(username.value,password.value):await AetherAPI.signin(username.value,password.value);await loggedIn(result.user);msg.textContent=creating?"Account created. Keep your login details safe.":"Signed in successfully.";}catch(err){msg.textContent=err.message}finally{submit.disabled=false}};
  sync.onclick=async()=>{sync.disabled=true;try{for(const k of ["notes","tasks","settings"])await AetherAPI.putState(k,read(k,k==="notes"?"":k==="tasks"?[]:{accent:read("accent","purple")}));msg.textContent="Your notes, tasks, and settings are synced to your account."}catch(e){msg.textContent=e.message}finally{sync.disabled=false}};
- signout.onclick=async()=>{try{await AetherAPI.signout();form.hidden=false;sync.hidden=true;signout.hidden=true;status.textContent="Signed out.";msg.textContent="Local data remains on this browser."}catch(e){msg.textContent=e.message}};
+ signout.onclick=async()=>{try{await AetherAPI.signout();form.hidden=false;sync.hidden=true;signout.hidden=true;removeAdminIcon();status.textContent="Signed out.";msg.textContent="Local data remains on this browser."}catch(e){msg.textContent=e.message}};
  p.append(status,switcher,form,sync,signout,msg,el("p","muted","Use a unique password for Aether OS. Don't reuse your school or other account password."));content.append(p);check();
 }
 
