@@ -28,7 +28,7 @@ function setSession(res,user){res.cookie("aether_session",tokenFor(user),{httpOn
 function auth(req,res,next){try{const t=req.cookies.aether_session;if(!t)throw Error();req.user=jwt.verify(t,JWT_SECRET);next();}catch{return res.status(401).json({error:"Please sign in."});}}
 function validUsername(v){return typeof v==="string"&&/^[a-z0-9_]{3,24}$/.test(v);}
 function validPassword(v){return typeof v==="string"&&v.length>=10&&v.length<=72;}
-app.get("/api/health",(_req,res)=>res.json({ok:true,service:"aether-os"}));
+app.get("/api/health",async(_req,res)=>{try{await pool.query("SELECT 1");res.json({ok:true,service:"aether-os",database:"connected"});}catch(e){console.error("health",e.message);res.status(503).json({ok:false,service:"aether-os",database:"unavailable"});}});
 app.post("/api/auth/signup",authLimiter,async(req,res)=>{
  try{const username=String(req.body.username||"").trim().toLowerCase(),password=req.body.password;
   if(!validUsername(username))return res.status(400).json({error:"Username: 3–24 lowercase letters, numbers, or underscores."});
