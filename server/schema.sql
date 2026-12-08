@@ -22,3 +22,29 @@ CREATE TABLE IF NOT EXISTS mail_messages (
 );
 CREATE INDEX IF NOT EXISTS mail_sender_time ON mail_messages(sender_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS mail_recipient_time ON mail_messages(recipient_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS media_assets (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ asset_id text,
+ public_id text NOT NULL UNIQUE,
+ resource_type text NOT NULL CHECK(resource_type IN ('image','video','raw')),
+ secure_url text NOT NULL,
+ format text NOT NULL DEFAULT '',
+ bytes bigint NOT NULL DEFAULT 0,
+ width integer,
+ height integer,
+ duration double precision,
+ original_filename varchar(255) NOT NULL DEFAULT '',
+ caption varchar(500) NOT NULL DEFAULT '',
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS media_user_time ON media_assets(user_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS video_posts (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ media_id uuid NOT NULL REFERENCES media_assets(id) ON DELETE CASCADE,
+ caption varchar(1000) NOT NULL DEFAULT '',
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS video_posts_time ON video_posts(created_at DESC);
