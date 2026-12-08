@@ -35,17 +35,17 @@ app.post("/api/auth/signup",authLimiter,async(req,res)=>{
   if(!validPassword(password))return res.status(400).json({error:"Use a password 10–72 characters long."});
   const hash=await bcrypt.hash(password,12);
   const {rows}=await pool.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username,created_at",[username,hash]);
-  setSession(res,rows[0]);res.status(201).json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail"}});
+  setSession(res,rows[0]);res.status(201).json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(rows[0].username)}});
  }catch(e){if(e.code==="23505")return res.status(409).json({error:"That username is already taken."});console.error("signup",e.message);res.status(500).json({error:"Account could not be created."});}
 });
 app.post("/api/auth/signin",authLimiter,async(req,res)=>{
  try{const username=String(req.body.username||"").trim().toLowerCase(),password=req.body.password||"";
   const {rows}=await pool.query("SELECT id,username,password_hash FROM users WHERE username=$1",[username]);
   if(!rows[0]||!(await bcrypt.compare(password,rows[0].password_hash)))return res.status(401).json({error:"Username or password is incorrect."});
-  setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail"}});
+  setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(rows[0].username)}});
  }catch(e){console.error("signin",e.message);res.status(500).json({error:"Sign in failed."});}
 });
-app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail"}}));
+app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(req.user.username)}}));
 app.post("/api/auth/signout",(_req,res)=>{res.clearCookie("aether_session",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/"});res.json({ok:true});});
 const allowedKeys=new Set(["notes","tasks","settings"]);
 app.get("/api/state/:key",auth,async(req,res)=>{if(!allowedKeys.has(req.params.key))return res.status(400).json({error:"Unknown state key."});try{const q=await pool.query("SELECT data,updated_at FROM app_state WHERE user_id=$1 AND state_key=$2",[req.user.sub,req.params.key]);res.json(q.rows[0]||{data:null});}catch(e){console.error(e.message);res.status(500).json({error:"Could not load saved data."});}});
@@ -63,6 +63,24 @@ app.post("/api/media",auth,async(req,res)=>{if(!cloudReady())return res.status(5
 app.delete("/api/media/:id",auth,async(req,res)=>{if(!cloudReady())return res.status(503).json({error:"Cloudinary is not configured."});try{const q=await pool.query("SELECT id,public_id,resource_type FROM media_assets WHERE id=$1 AND user_id=$2",[req.params.id,req.user.sub]);if(!q.rows[0])return res.status(404).json({error:"File not found."});const a=q.rows[0],timestamp=Math.floor(Date.now()/1000),params={public_id:a.public_id,timestamp};const signature=cloudSignature(params);const body=new URLSearchParams({public_id:a.public_id,timestamp:String(timestamp),api_key:CLOUDINARY.api_key,signature});const response=await fetch("https://api.cloudinary.com/v1_1/"+CLOUDINARY.cloud_name+"/"+a.resource_type+"/destroy",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const result=await response.json();if(!response.ok||result.result!=="ok"&&result.result!=="not found")return res.status(502).json({error:"Cloudinary could not delete this file."});await pool.query("DELETE FROM media_assets WHERE id=$1 AND user_id=$2",[a.id,req.user.sub]);res.json({ok:true});}catch(e){console.error("media delete",e.message);res.status(500).json({error:"Could not delete file."});}});
 app.post("/api/video/posts",auth,async(req,res)=>{try{const assetId=String(req.body.assetId||""),caption=String(req.body.caption||"").slice(0,1000);const q=await pool.query("SELECT id,resource_type FROM media_assets WHERE id=$1 AND user_id=$2",[assetId,req.user.sub]);if(!q.rows[0]||!["video","image"].includes(q.rows[0].resource_type))return res.status(400).json({error:"Choose an uploaded image or video first."});const p=await pool.query("INSERT INTO video_posts(user_id,media_id,caption) VALUES($1,$2,$3) RETURNING id,caption,created_at",[req.user.sub,assetId,caption]);res.status(201).json({post:p.rows[0]});}catch(e){console.error("video post",e.message);res.status(500).json({error:"Could not publish this post."});}});
 app.get("/api/video/posts",auth,async(req,res)=>{try{const q=await pool.query("SELECT p.id,p.caption,p.created_at,m.id AS media_id,m.resource_type,m.secure_url,m.format,m.width,m.height,m.duration,m.original_filename,u.username FROM video_posts p JOIN media_assets m ON m.id=p.media_id JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100");res.json({posts:q.rows});}catch(e){console.error("video feed",e.message);res.status(500).json({error:"Could not load Aether Video."});}});
+
+
+const adminOnly=(req,res,next)=>{if(!["justlp303","justlp566"].includes(req.user.username))return res.status(403).json({error:"Admin access only."});next();};
+app.get("/api/admin/users",auth,adminOnly,async(_req,res)=>{try{
+ const q=await pool.query("SELECT u.id,u.username,u.created_at,(SELECT count(*)::int FROM media_assets m WHERE m.user_id=u.id) AS file_count,(SELECT count(*)::int FROM video_posts p WHERE p.user_id=u.id) AS post_count,(SELECT count(*)::int FROM mail_messages mm WHERE mm.sender_id=u.id OR mm.recipient_id=u.id) AS mail_count FROM users u ORDER BY u.created_at DESC");
+ res.json({users:q.rows});
+ }catch(e){console.error("admin users",e.message);res.status(500).json({error:"Could not load users."});}});
+app.get("/api/admin/users/:id",auth,adminOnly,async(req,res)=>{try{
+ const user=await pool.query("SELECT id,username,created_at FROM users WHERE id=$1",[req.params.id]);
+ if(!user.rows[0])return res.status(404).json({error:"User not found."});
+ const [state,media,posts,messages]=await Promise.all([
+  pool.query("SELECT state_key,data,updated_at FROM app_state WHERE user_id=$1 ORDER BY state_key",[req.params.id]),
+  pool.query("SELECT id,resource_type,secure_url,format,bytes,width,height,duration,original_filename,created_at,caption FROM media_assets WHERE user_id=$1 ORDER BY created_at DESC LIMIT 500",[req.params.id]),
+  pool.query("SELECT p.id,p.caption,p.created_at,m.secure_url,m.resource_type,m.original_filename FROM video_posts p JOIN media_assets m ON m.id=p.media_id WHERE p.user_id=$1 ORDER BY p.created_at DESC LIMIT 500",[req.params.id]),
+  pool.query("SELECT mm.id,mm.subject,mm.body,mm.created_at,s.username AS sender,r.username AS recipient FROM mail_messages mm JOIN users s ON s.id=mm.sender_id JOIN users r ON r.id=mm.recipient_id WHERE mm.sender_id=$1 OR mm.recipient_id=$1 ORDER BY mm.created_at DESC LIMIT 500",[req.params.id])
+ ]);
+ res.json({user:user.rows[0],state:state.rows,media:media.rows,posts:posts.rows,messages:messages.rows});
+ }catch(e){console.error("admin user detail",e.message);res.status(500).json({error:"Could not load this user's data."});}});
 
 app.use(express.static(path.resolve(__dirname,".."),{index:"index.html",dotfiles:"deny"}));
 app.get("*",(req,res)=>{if(req.path.startsWith("/api/"))return res.status(404).json({error:"API route not found."});res.sendFile(path.resolve(__dirname,"..","index.html"));});
