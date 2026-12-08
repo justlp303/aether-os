@@ -21,6 +21,8 @@ window.AetherAPI = (() => {
     async saveMedia(asset){return request("/media",{method:"POST",body:JSON.stringify(asset)})},
     async deleteMedia(id){return request("/media/"+encodeURIComponent(id),{method:"DELETE"})},
     async posts(){return request("/video/posts")},
-    async publishPost(assetId,caption){return request("/video/posts",{method:"POST",body:JSON.stringify({assetId,caption})})}
+    async publishPost(assetId,caption){return request("/video/posts",{method:"POST",body:JSON.stringify({assetId,caption})})},
+    async adminUsers(){return request("/admin/users")},
+    async adminUser(id){return request("/admin/users/"+encodeURIComponent(id))}
   };
 })();
