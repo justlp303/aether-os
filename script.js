@@ -36,45 +36,21 @@ function applyAccent(){const a=read("accent","purple");document.documentElement.
 function renderSystem(){const p=panel("System Information","Aether OS browser edition");[["Platform",navigator.platform],["Browser",navigator.userAgent],["Language",navigator.language],["Screen",screen.width+" × "+screen.height],["Storage","Browser local storage"]].forEach(([k,v])=>{const row=el("div","info-row");row.append(el("b","",k),el("span","",v));p.append(row)});p.append(el("p","notice","This is a web desktop, not an operating system installed on your computer. It cannot manage hardware or replace your system settings."));content.append(p)}
 
 function renderAccount(){
- const p=panel("Aether Account","Sign in to enable account-backed features and cross-device sync.");
- const status=el("p","notice",window.AetherBackend&&AetherBackend.isConfigured()?"Backend configured.":"Supabase setup is still needed. See supabase/SETUP.md.");
- const form=el("form","account-form"),mode=el("div","toolbar");
- const signIn=el("button","small-button","Sign in"),signUp=el("button","small-button","Create account");
- signIn.type=signUp.type="button";mode.append(signIn,signUp);
- const username=el("input");username.placeholder="Username (for new accounts)";username.autocomplete="username";username.pattern="[a-zA-Z0-9_]{3,24}";
- const email=el("input");email.type="email";email.placeholder="Email for account verification";email.autocomplete="email";email.required=true;
- const password=el("input");password.type="password";password.placeholder="Password";password.autocomplete="current-password";password.required=true;password.minLength=8;
- const submit=el("button","primary-button","Sign in");submit.type="submit";
- const message=el("p","muted","Aether Mail username format: username.aether.mail. Sign-up still needs a real email for Supabase verification.");
- let creating=false;
- function setMode(next){creating=next;username.hidden=!creating;username.required=creating;submit.textContent=creating?"Create account":"Sign in";password.autocomplete=creating?"new-password":"current-password";}
- signIn.onclick=()=>setMode(false);signUp.onclick=()=>setMode(true);setMode(false);
- form.append(username,email,password,submit);
- const sync=el("button","primary-button","Sync local Notes + Tasks to cloud");sync.type="button";sync.hidden=true;
- const logout=el("button","small-button","Sign out");logout.type="button";logout.hidden=true;
- async function refresh(){
-  if(!window.AetherBackend||!AetherBackend.isConfigured())return;
-  try{const {data}=await AetherBackend.getSession();if(data.session){
-   const profile=await AetherBackend.getProfile();if(profile.error)throw profile.error;
-   status.textContent="Signed in as "+profile.data.username+".aether.mail";
-   form.hidden=true;sync.hidden=false;logout.hidden=false;
-  }}catch(e){message.textContent=e.message;}
- }
- form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;message.textContent="Connecting…";
-  try{
-   if(!window.AetherBackend||!AetherBackend.isConfigured())throw new Error("Configure Supabase in supabase/config.js and run supabase/schema.sql first.");
-   if(creating){const result=await AetherBackend.signUp({email:email.value,password:password.value,username:username.value});if(result.error)throw result.error;message.textContent="Account created. Check your email if confirmation is enabled, then sign in.";setMode(false);}
-   else{const result=await AetherBackend.signIn(email.value,password.value);if(result.error)throw result.error;await refresh();}
-  }catch(err){message.textContent=err.message||"Could not complete account request."}
-  finally{submit.disabled=false;}
- };
- sync.onclick=async()=>{sync.disabled=true;message.textContent="Syncing your local data…";try{
-  await AetherBackend.saveAppState("notes",read("notes",""));
-  await AetherBackend.saveAppState("tasks",read("tasks",[]));
-  await AetherBackend.saveAppState("settings",{accent:read("accent","purple")});
-  message.textContent="Notes, tasks, and settings saved to your account.";
- }catch(err){message.textContent=err.message||"Sync failed."}finally{sync.disabled=false;}};
- logout.onclick=async()=>{try{const r=await AetherBackend.signOut();if(r.error)throw r.error;form.hidden=false;sync.hidden=true;logout.hidden=true;status.textContent="Signed out.";message.textContent="Your browser-local data remains on this device."}catch(err){message.textContent=err.message}};
- p.append(status,mode,form,sync,logout,message,el("p","muted","Account authentication uses Supabase. Do not use your school or personal password from another service here."));
- content.append(p);refresh();
+ const p=panel("Aether Account","Create an Aether identity or sign in to sync your workspace.");
+ const status=el("p","notice","Aether usernames use the internal address username.aether.mail. This is not external email.");
+ const form=el("form","account-form"),switcher=el("div","toolbar"),signIn=el("button","small-button","Sign in"),signUp=el("button","small-button","Create account");
+ signIn.type=signUp.type="button";switcher.append(signIn,signUp);
+ const username=el("input");username.placeholder="Username";username.autocomplete="username";username.required=true;
+ const password=el("input");password.type="password";password.placeholder="Password (10+ characters)";password.autocomplete="current-password";password.required=true;password.minLength=10;
+ const submit=el("button","primary-button","Sign in");submit.type="submit";const msg=el("p","muted","");
+ let creating=false;function mode(v){creating=v;submit.textContent=v?"Create account":"Sign in";password.autocomplete=v?"new-password":"current-password";password.minLength=v?10:1;}
+ signIn.onclick=()=>mode(false);signUp.onclick=()=>mode(true);mode(false);form.append(username,password,submit);
+ const sync=el("button","primary-button","Sync Notes, Tasks & Settings");sync.type="button";sync.hidden=true;
+ const signout=el("button","small-button","Sign out");signout.type="button";signout.hidden=true;
+ async function loggedIn(user){status.textContent="Signed in: "+user.username+".aether.mail";form.hidden=true;sync.hidden=false;signout.hidden=false;}
+ async function check(){try{const r=await AetherAPI.me();await loggedIn(r.user)}catch{}}
+ form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;msg.textContent="Working…";try{const result=creating?await AetherAPI.signup(username.value,password.value):await AetherAPI.signin(username.value,password.value);await loggedIn(result.user);msg.textContent=creating?"Account created. Keep your login details safe.":"Signed in successfully.";}catch(err){msg.textContent=err.message}finally{submit.disabled=false}};
+ sync.onclick=async()=>{sync.disabled=true;try{for(const k of ["notes","tasks","settings"])await AetherAPI.putState(k,read(k,k==="notes"?"":k==="tasks"?[]:{accent:read("accent","purple")}));msg.textContent="Your notes, tasks, and settings are synced to your account."}catch(e){msg.textContent=e.message}finally{sync.disabled=false}};
+ signout.onclick=async()=>{try{await AetherAPI.signout();form.hidden=false;sync.hidden=true;signout.hidden=true;status.textContent="Signed out.";msg.textContent="Local data remains on this browser."}catch(e){msg.textContent=e.message}};
+ p.append(status,switcher,form,sync,signout,msg,el("p","muted","Use a unique password for Aether OS. Don't reuse your school or other account password."));content.append(p);check();
 }
