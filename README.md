@@ -1,29 +1,20 @@
 # Aether OS — project notes
 
-Aether OS is a web-based desktop shell, built with HTML/CSS/JavaScript.
+Aether OS is a browser-based desktop shell built with HTML, CSS, and JavaScript.
 
-## Desktop apps included
-- Aether AI (opens the existing hosted Aether AI app)
-- File Manager starter (selects files and stores file-name entries locally)
-- Aether Mail and Aether Video interface placeholders
-- Browser/search launcher
-- Quick Notes with browser-local autosave
-- Calculator
-- Calendar date view
-- Task checklist with local autosave
-- Settings (accent and local-data reset)
-- System Information
+## Desktop apps
+Aether AI (hosted iframe), File Manager, Aether Mail, Aether Video, Browser, Notes, Calculator, Calendar, Tasks, Settings, and System Info.
 
-## Important current limitations
-This is a browser app, not a replacement for ChromeOS/Windows/macOS. Notes, tasks, settings, and the current file listing are stored in the current browser profile only. The file picker records file names; it does not upload file contents. Mail/video screens are not yet connected to a live service. Account authentication, cloud files, actual uploads, and cross-device sync require Supabase project configuration and the next integration phase.
+## Backend status
+The Supabase backend foundation is now in `backend.js`, with schema and Storage policies in `supabase/schema.sql`. Setup instructions: [supabase/SETUP.md](supabase/SETUP.md).
 
-## Account identity
-Aether's in-app username-address convention is `username.aether.mail`. This is an app identifier, not a standard external SMTP address. Sending to real outside email inboxes needs a verified domain and a real email provider.
+The backend foundation includes Auth helpers, profile/username lookup, cloud app-state storage, private file/video upload helpers, and internal mailbox methods. The desktop's login/account screens and cloud-app UI still need to be connected to these methods; the frontend remains usable in local-only mode until configured.
 
-## Backend foundation
-`supabase/schema.sql` contains an initial Row Level Security schema for user profiles, file metadata, videos, and private mailbox messages. Review and run it in your own Supabase project's SQL Editor. Then configure Supabase Auth and private Storage buckets.
+## Aether Mail identity
+The app username convention is `username.aether.mail`. This is an internal Aether identity, not an external SMTP email address. Real-world email delivery requires a verified domain and an email provider.
 
-Never put a Supabase service-role key, Groq key, or other secret in frontend files or GitHub. Only the public/anon key may be used in a browser, with RLS enabled. Service-role keys belong only in server environment variables.
+## Security
+Only a Supabase public anon/publishable key may be used in browser code. Never commit a service-role key, database password, or Groq secret. RLS and private Storage policies are included in the SQL foundation. Review the schema before using it for real users.
 
 ## Deploy
-The current frontend can be deployed as a static site on Netlify or Render Static Site. A custom domain can be connected later.
+Static frontend can deploy on Netlify or Render Static Site. Configure Supabase first, then rebuild/redeploy.
