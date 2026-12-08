@@ -1,5 +1,6 @@
 "use strict";
 const path=require("path");
+const fs=require("fs");
 const express=require("express");
 const helmet=require("helmet");
 const cookieParser=require("cookie-parser");
@@ -53,4 +54,11 @@ app.get("/api/mail",auth,async(req,res)=>{try{const q=await pool.query("SELECT m
 app.post("/api/mail",auth,async(req,res)=>{try{const to=String(req.body.to||"").trim().toLowerCase().replace(/\.aether\.mail$/,""),subject=String(req.body.subject||"").slice(0,160),body=String(req.body.body||"").slice(0,10000);if(!validUsername(to)||!body.trim())return res.status(400).json({error:"Enter a valid Aether username and message."});const r=await pool.query("SELECT id FROM users WHERE username=$1",[to]);if(!r.rows[0])return res.status(404).json({error:"Aether Mail recipient not found."});await pool.query("INSERT INTO mail_messages(sender_id,recipient_id,subject,body) VALUES($1,$2,$3,$4)",[req.user.sub,r.rows[0].id,subject,body]);res.status(201).json({ok:true});}catch(e){console.error(e.message);res.status(500).json({error:"Message could not be sent."});}});
 app.use(express.static(path.resolve(__dirname,".."),{index:"index.html",dotfiles:"deny"}));
 app.get("*",(req,res)=>{if(req.path.startsWith("/api/"))return res.status(404).json({error:"API route not found."});res.sendFile(path.resolve(__dirname,"..","index.html"));});
-app.listen(PORT,"0.0.0.0",()=>console.log("Aether OS listening on "+PORT));
+async function start(){
+ try{
+  const schema=fs.readFileSync(path.join(__dirname,"schema.sql"),"utf8");
+  await pool.query(schema);
+  app.listen(PORT,"0.0.0.0",()=>console.log("Aether OS API and database ready on "+PORT));
+ }catch(err){console.error("Aether OS startup/database migration failed:",err.message);process.exit(1);}
+}
+start();
