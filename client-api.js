@@ -7,6 +7,7 @@ window.AetherAPI = (() => {
     return data;
   }
   return {
+    async health(){return request("/health")},
     async me(){return request("/auth/me")},
     async signup(username,password){return request("/auth/signup",{method:"POST",body:JSON.stringify({username,password})})},
     async signin(username,password){return request("/auth/signin",{method:"POST",body:JSON.stringify({username,password})})},
