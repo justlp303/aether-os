@@ -15,6 +15,12 @@ window.AetherAPI = (() => {
     async getState(key){return request("/state/"+encodeURIComponent(key))},
     async putState(key,data){return request("/state/"+encodeURIComponent(key),{method:"PUT",body:JSON.stringify({data})})},
     async mailbox(){return request("/mail")},
-    async sendMail(to,subject,body){return request("/mail",{method:"POST",body:JSON.stringify({to,subject,body})})}
+    async sendMail(to,subject,body){return request("/mail",{method:"POST",body:JSON.stringify({to,subject,body})})},
+    async media(){return request("/media")},
+    async mediaSignature(resourceType){return request("/media/signature",{method:"POST",body:JSON.stringify({resourceType})})},
+    async saveMedia(asset){return request("/media",{method:"POST",body:JSON.stringify(asset)})},
+    async deleteMedia(id){return request("/media/"+encodeURIComponent(id),{method:"DELETE"})},
+    async posts(){return request("/video/posts")},
+    async publishPost(assetId,caption){return request("/video/posts",{method:"POST",body:JSON.stringify({assetId,caption})})}
   };
 })();
