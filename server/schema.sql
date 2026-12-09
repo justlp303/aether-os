@@ -48,3 +48,20 @@ CREATE TABLE IF NOT EXISTS video_posts (
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS video_posts_time ON video_posts(created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ sender_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ recipient_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ body varchar(2000) NOT NULL CHECK(char_length(body)>0),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_pair_time ON chat_messages(sender_id,recipient_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS hub_presence (
+ user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ x double precision NOT NULL DEFAULT 0,
+ z double precision NOT NULL DEFAULT 0,
+ display_name varchar(18) NOT NULL DEFAULT 'Player',
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
