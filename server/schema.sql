@@ -54,9 +54,16 @@ CREATE TABLE IF NOT EXISTS chat_messages (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  sender_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  recipient_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
- body varchar(2000) NOT NULL CHECK(char_length(body)>0),
- created_at timestamptz NOT NULL DEFAULT now()
+ body varchar(2000) NOT NULL DEFAULT '',
+ image_url text,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CONSTRAINT chat_messages_body_or_image_check CHECK(char_length(body)>0 OR image_url IS NOT NULL)
 );
+ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS image_url text;
+ALTER TABLE chat_messages ALTER COLUMN body SET DEFAULT '';
+ALTER TABLE chat_messages DROP CONSTRAINT IF EXISTS chat_messages_body_check;
+ALTER TABLE chat_messages DROP CONSTRAINT IF EXISTS chat_messages_body_or_image_check;
+ALTER TABLE chat_messages ADD CONSTRAINT chat_messages_body_or_image_check CHECK(char_length(body)>0 OR image_url IS NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_pair_time ON chat_messages(sender_id,recipient_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS hub_presence (
  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
