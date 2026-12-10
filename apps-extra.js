@@ -21,10 +21,11 @@ const left=h("button","extra-btn paper-control","◀"),right=h("button","extra-b
 left.setAttribute("aria-label","Move left");right.setAttribute("aria-label","Move right");jump.setAttribute("aria-label","Jump");
 controls.append(left,right,jump,restart);box.append(canvas,status,controls);p.append(box);
 const c=canvas.getContext("2d");let keys={},player,cam=0,won=false,stopped=false,raf=0,last=0,jumpBuffer=0,coyote=0;
-const platforms=[{x:0,y:490,w:340},{x:400,y:430,w:150},{x:620,y:365,w:145},{x:850,y:440,w:170},{x:1100,y:375,w:170},{x:1370,y:490,w:280},{x:1730,y:420,w:160},{x:1970,y:490,w:240}],spikes=[{x:260,y:470,w:55},{x:950,y:420,w:55},{x:1510,y:470,w:55}],goal=2110;
-function reset(){player={x:70,y:420,vx:0,vy:0,w:27,h:42,on:false};cam=0;won=false;jumpBuffer=0;coyote=0;status.textContent="A / D or ← / → to move · Space / W / ↑ to jump · R to restart"}
+const platforms=[{x:0,y:490,w:470},{x:500,y:470,w:390},{x:920,y:480,w:390},{x:1340,y:460,w:390},{x:1760,y:490,w:480}],checkpoints=[{x:70,y:420},{x:1010,y:410},{x:1840,y:420}],goal=2140;let checkpointIndex=0;
+function reset(){checkpointIndex=0;spawnAtCheckpoint();cam=0;won=false;jumpBuffer=0;coyote=0;status.textContent="Relaxed mode · A / D or ← / → to move · Space / W / ↑ to jump · R to restart"}
+function spawnAtCheckpoint(){const cp=checkpoints[checkpointIndex];player={x:cp.x,y:cp.y,vx:0,vy:0,w:27,h:42,on:false};jumpBuffer=0;coyote=0;}
 reset();
-function press(k){keys[k]=true;if(k===" "||k==="w"||k==="arrowup")jumpBuffer=.14}
+function press(k){keys[k]=true;if(k===" "||k==="w"||k==="arrowup")jumpBuffer=.22}
 function release(k){keys[k]=false}
 restart.onclick=reset;
 const down=e=>{const k=e.key.toLowerCase();if([" ","arrowup","arrowleft","arrowright"].includes(k))e.preventDefault();press(k);if(k==="r")reset()};
@@ -45,23 +46,25 @@ if(stopped)return;raf=requestAnimationFrame(frame);const dt=Math.min(.033,(t-las
 drawPaper();
 if(!won){
 const leftHeld=keys.a||keys.arrowleft,rightHeld=keys.d||keys.arrowright,dir=(rightHeld?1:0)-(leftHeld?1:0);
-player.vx+=dir*34*dt;player.vx*=dir?Math.pow(.84,dt*60):Math.pow(.76,dt*60);player.vx=Math.max(-5.3,Math.min(5.3,player.vx));
-if(player.on)coyote=.10;else coyote=Math.max(0,coyote-dt);
+player.vx+=dir*25*dt;player.vx*=dir?Math.pow(.90,dt*60):Math.pow(.72,dt*60);player.vx=Math.max(-3.8,Math.min(3.8,player.vx));
+if(player.on)coyote=.16;else coyote=Math.max(0,coyote-dt);
 jumpBuffer=Math.max(0,jumpBuffer-dt);
-if(jumpBuffer>0&&coyote>0){player.vy=-12.3;player.on=false;coyote=0;jumpBuffer=0}
-player.vy=Math.min(15,player.vy+34*dt);
+if(jumpBuffer>0&&coyote>0){player.vy=-10.8;player.on=false;coyote=0;jumpBuffer=0}
+player.vy=Math.min(12,player.vy+29*dt);
 const oldX=player.x,oldY=player.y;player.x+=player.vx*60*dt;
 for(const pl of platforms){const verticalOverlap=player.y+player.h>pl.y+4&&player.y<pl.y+50;if(verticalOverlap&&oldX+player.w<=pl.x&&player.x+player.w>pl.x){player.x=pl.x-player.w;player.vx=0}else if(verticalOverlap&&oldX>=pl.x+pl.w&&player.x<pl.x+pl.w){player.x=pl.x+pl.w;player.vx=0}}
 player.y+=player.vy*60*dt;player.on=false;
 for(const pl of platforms){if(player.x+player.w>pl.x&&player.x<pl.x+pl.w&&oldY+player.h<=pl.y+3&&player.y+player.h>=pl.y&&player.vy>=0){player.y=pl.y-player.h;player.vy=0;player.on=true}}
-if(spikes.some(s=>hit(player,{x:s.x,y:s.y,w:s.w,h:22}))||player.y>620){reset()}
-if(player.x>goal){won=true;status.textContent="You found the portal! Press Restart to play again."}
-cam=Math.max(0,Math.min(1400,player.x-280));
+if(player.y>620){spawnAtCheckpoint();status.textContent="No worries — back at your last checkpoint!"}
+for(let i=checkpointIndex+1;i<checkpoints.length;i++){if(player.x>=checkpoints[i].x){checkpointIndex=i;status.textContent="Checkpoint saved! Keep exploring.";}}
+if(player.x+player.w>goal){won=true;status.textContent="You made it! Great run. Press Restart to play again."}
+cam=Math.max(0,Math.min(1280,player.x-280));
 }
 c.save();c.translate(-cam,0);
 // Layered paper platforms with ink outlines and folded highlights.
 platforms.forEach((pl,i)=>{c.fillStyle=i%2?"#d5bd8d":"#e4cea0";c.strokeStyle="#725638";c.lineWidth=3;c.beginPath();c.rect(pl.x,pl.y,pl.w,50);c.fill();c.stroke();c.strokeStyle="#fff4d5";c.lineWidth=3;c.beginPath();c.moveTo(pl.x+5,pl.y+7);c.lineTo(pl.x+pl.w-5,pl.y+7);c.stroke();c.strokeStyle="#9b7951";c.lineWidth=1;c.beginPath();c.moveTo(pl.x+12,pl.y+30);c.lineTo(pl.x+pl.w-12,pl.y+30);c.stroke()});
-spikes.forEach(s=>{for(let x=s.x;x<s.x+s.w;x+=18){c.fillStyle="#c66b54";c.strokeStyle="#6f3e34";c.lineWidth=2;c.beginPath();c.moveTo(x,s.y+22);c.lineTo(x+9,s.y+1);c.lineTo(x+18,s.y+22);c.closePath();c.fill();c.stroke()}});
+// Hazards removed in Relaxed Mode: this run is about exploring and jumping.
+checkpoints.forEach((cp,i)=>{if(i===0)return;c.fillStyle=i<=checkpointIndex?"#6f9b7b":"#b79b6b";c.strokeStyle="#65513b";c.lineWidth=2;c.beginPath();c.moveTo(cp.x,cp.y+40);c.lineTo(cp.x,cp.y-28);c.lineTo(cp.x+22,cp.y-18);c.lineTo(cp.x,cp.y-8);c.fill();c.stroke()});
 c.fillStyle="#d9a84e";c.strokeStyle="#76542e";c.lineWidth=4;c.beginPath();c.ellipse(goal+4,438,15,49,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle="#fff0bd";c.beginPath();c.ellipse(goal+4,438,7,39,0,0,Math.PI*2);c.fill();
 // Paper adventurer: folded body, round head and ink details.
 c.fillStyle="#fff8e8";c.strokeStyle="#574b3a";c.lineWidth=3;c.beginPath();c.arc(player.x+14,player.y+9,10,0,Math.PI*2);c.fill();c.stroke();
