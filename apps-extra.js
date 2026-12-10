@@ -50,8 +50,8 @@ if(player.on)coyote=.10;else coyote=Math.max(0,coyote-dt);
 jumpBuffer=Math.max(0,jumpBuffer-dt);
 if(jumpBuffer>0&&coyote>0){player.vy=-12.3;player.on=false;coyote=0;jumpBuffer=0}
 player.vy=Math.min(15,player.vy+34*dt);
-const oldY=player.y;player.x+=player.vx*60*dt;
-for(const pl of platforms){if(player.x+player.w>pl.x&&player.x<pl.x+pl.w&&player.y+player.h>pl.y&&player.y<pl.y+pl.y+pl.y){if(oldY+player.h<=pl.y+2){player.y=pl.y-player.h;player.vy=0}else if(player.x<pl.x+pl.w/2)player.x=pl.x-player.w;else player.x=pl.x+pl.w}}
+const oldX=player.x,oldY=player.y;player.x+=player.vx*60*dt;
+for(const pl of platforms){const verticalOverlap=player.y+player.h>pl.y+4&&player.y<pl.y+50;if(verticalOverlap&&oldX+player.w<=pl.x&&player.x+player.w>pl.x){player.x=pl.x-player.w;player.vx=0}else if(verticalOverlap&&oldX>=pl.x+pl.w&&player.x<pl.x+pl.w){player.x=pl.x+pl.w;player.vx=0}}
 player.y+=player.vy*60*dt;player.on=false;
 for(const pl of platforms){if(player.x+player.w>pl.x&&player.x<pl.x+pl.w&&oldY+player.h<=pl.y+3&&player.y+player.h>=pl.y&&player.vy>=0){player.y=pl.y-player.h;player.vy=0;player.on=true}}
 if(spikes.some(s=>hit(player,{x:s.x,y:s.y,w:s.w,h:22}))||player.y>620){reset()}
