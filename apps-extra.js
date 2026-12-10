@@ -11,6 +11,7 @@ const baseOpen=window.openApp;
 window.openApp=function(id){stopActive();if(!["chat","run","chess","hub","updates"].includes(id))return baseOpen(id);win.hidden=false;title.textContent=({chat:"Aether Chat",run:"Aether Run",chess:"Aether Chess",hub:"Aether Hub"})[id];root.replaceChildren();({chat:renderChat,run:renderRun,chess:renderChess,hub:renderHub,updates:renderUpdates})[id]()};
 document.querySelector("#close-window").addEventListener("click",stopActive);function addIcon(id,label,glyph){if(document.querySelector('[data-app="'+id+'"]'))return;const b=h("button","desktop-icon");b.dataset.app=id;b.append(h("span","app-icon "+id+"-icon",glyph),h("span","",label));b.onclick=()=>window.openApp(id);$(".desktop-icons").append(b)}
 addIcon("chat","Aether Chat","☏");addIcon("run","Aether Run","➤");addIcon("chess","Chess","♞");addIcon("hub","3D Hub","◇");addIcon("updates","Aether Updates","✦");
+let updatePrompted=false;window.showAetherUpdates=()=>{if(updatePrompted)return;updatePrompted=true;window.openApp("updates")};window.resetAetherUpdatesPrompt=()=>{updatePrompted=false};api("/auth/me").then(()=>window.showAetherUpdates()).catch(()=>{});
 function shell(head,sub){const p=h("section","extra-app"),top=h("div","extra-head");top.append(h("div","", ""));top.firstChild.append(h("h2","",head),h("p","extra-muted",sub));p.append(top);root.append(p);return p}
 async function renderChat(){
 const p=shell("Aether Chat","Direct messages, now with image sharing.");
