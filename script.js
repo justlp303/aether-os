@@ -80,11 +80,11 @@ function renderAccount(){
  signIn.onclick=()=>mode(false);signUp.onclick=()=>mode(true);mode(false);form.append(username,password,submit);
  const sync=el("button","primary-button","Sync Notes, Tasks & Settings");sync.type="button";sync.hidden=true;
  const signout=el("button","small-button","Sign out");signout.type="button";signout.hidden=true;
- async function loggedIn(user){status.textContent="Signed in: "+user.username+".aether.mail";form.hidden=true;sync.hidden=false;signout.hidden=false;if(user.isAdmin)ensureAdminIcon();else removeAdminIcon();}
+ async function loggedIn(user){status.textContent="Signed in: "+user.username+".aether.mail";form.hidden=true;sync.hidden=false;signout.hidden=false;if(user.isAdmin)ensureAdminIcon();else removeAdminIcon();window.showAetherUpdates?.();}
  async function check(){try{const r=await AetherAPI.me();await loggedIn(r.user)}catch{}}
  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;msg.textContent="Working…";try{const result=creating?await AetherAPI.signup(username.value,password.value):await AetherAPI.signin(username.value,password.value);await loggedIn(result.user);msg.textContent=creating?"Account created. Keep your login details safe.":"Signed in successfully.";}catch(err){msg.textContent=err.message}finally{submit.disabled=false}};
  sync.onclick=async()=>{sync.disabled=true;try{for(const k of ["notes","tasks","settings"])await AetherAPI.putState(k,read(k,k==="notes"?"":k==="tasks"?[]:{accent:read("accent","purple")}));msg.textContent="Your notes, tasks, and settings are synced to your account."}catch(e){msg.textContent=e.message}finally{sync.disabled=false}};
- signout.onclick=async()=>{try{await AetherAPI.signout();form.hidden=false;sync.hidden=true;signout.hidden=true;removeAdminIcon();status.textContent="Signed out.";msg.textContent="Local data remains on this browser."}catch(e){msg.textContent=e.message}};
+ signout.onclick=async()=>{try{await AetherAPI.signout();window.resetAetherUpdatesPrompt?.();form.hidden=false;sync.hidden=true;signout.hidden=true;removeAdminIcon();status.textContent="Signed out.";msg.textContent="Local data remains on this browser."}catch(e){msg.textContent=e.message}};
  p.append(status,switcher,form,sync,signout,msg,el("p","muted","Use a unique password for Aether OS. Don't reuse your school or other account password."));content.append(p);check();
 }
 
