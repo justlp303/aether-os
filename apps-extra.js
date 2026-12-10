@@ -51,8 +51,8 @@ const shipped=[
 ["Aether Run paper world","A paper-and-ink visual style for the platform adventure."]
 ];
 const inProgress=[
-["Aether Run relaxed update","Wider platforms, gentler jumps, no spike hazards, and checkpoints. The code is pushed; the newest build still needs to reach the live site."],
-["Chat image sharing","Image attachments are being added to direct messages in this update."],
+["Aether Run relaxed update","Wider platforms, gentler jumps, no spike hazards, and checkpoints. The code is pushed and waiting for the next live deployment."],
+["Chat image sharing","Attach images to direct messages. The code and database migration are pushed and waiting for the live deployment."],
 ["Real village model pack","The 44 imported medieval GLB models still need to be integrated into the Hub instead of relying on generated placeholder geometry."],
 ["Full avatar animation set","The EvonX character rig and its animation set still need proper integration and testing in the Hub."],
 ["Timekeeper outfit and birthday event","Wearable pieces, the birthday decorations, and the five-day Ultra event remain planned work."]
