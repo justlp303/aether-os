@@ -18,7 +18,7 @@ if(!DATABASE_URL) throw new Error("DATABASE_URL must point to your Render Postgr
 const pool=new Pool({connectionString:DATABASE_URL,ssl:process.env.NODE_ENV==="production"?{rejectUnauthorized:false}:false,max:8});
 app.set("trust proxy",1);
 app.use(helmet({contentSecurityPolicy:{directives:{
-  defaultSrc:["'self'"],scriptSrc:["'self'","https://cdn.jsdelivr.net"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","blob:","https://res.cloudinary.com"],mediaSrc:["'self'","https://res.cloudinary.com"],frameSrc:["'self'","https://aetherai32.netlify.app"],connectSrc:["'self'","https://api.cloudinary.com"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'self'"]
+  defaultSrc:["'self'"],scriptSrc:["'self'","https://cdn.jsdelivr.net","https://esm.sh"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","blob:","https://res.cloudinary.com"],mediaSrc:["'self'","https://res.cloudinary.com"],frameSrc:["'self'","https://aetherai32.netlify.app"],connectSrc:["'self'","https://api.cloudinary.com","https://esm.sh"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'self'"]
 }}}));
 app.use(express.json({limit:"256kb"}));
 app.use(cookieParser());
