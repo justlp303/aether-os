@@ -92,8 +92,8 @@ const inProgress=[
 ["Aether Hub multiplayer fix","Distinct join positions and clearer multiplayer connection status are committed; verify players can see one another after the live deployment."],
 ["Aether Run relaxed update","Wider platforms, gentler jumps, no spike hazards, and checkpoints. The code is pushed and waiting for the next live deployment."],
 ["Chat image sharing","Attach images to direct messages. The code and database migration are pushed and waiting for the live deployment."],
-["Real village model pack","The 44 imported medieval GLB models still need to be integrated into the Hub instead of relying on generated placeholder geometry."],
-["Full avatar animation set","The EvonX character rig and its animation set still need proper integration and testing in the Hub."],
+["Medieval GLB village pack","The uploaded GLB pack and EvonX rigged avatar are committed; the Hub loads them after deployment and needs live testing."],
+["Avatar animation testing","The Hub uses animation clips embedded in the EvonX GLB when available; verify movement and emotes after deployment."],
 ["Timekeeper outfit and birthday event","Wearable pieces, the birthday decorations, and the five-day Ultra event remain planned work."]
 ];
 function item(list,data,state){const card=h("article","update-card"),badge=h("span","update-state",state);card.append(badge,h("strong","",data[0]),h("p","",data[1]));list.append(card)}
@@ -175,7 +175,16 @@ const crouchBtn=h("button","extra-btn","Crouch"),waveBtn=h("button","extra-btn",
 controls.append(h("span","extra-muted","Name"),tag,crouchBtn,waveBtn,danceBtn,viewBtn,status);box.append(canvas,controls);p.append(box);
 let stopped=false;
 const load=()=>new Promise((resolve,reject)=>{if(window.THREE)return resolve();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";sc.onload=resolve;sc.onerror=()=>reject(Error("3D engine could not load."));document.head.append(sc)});
-load().then(()=>{
+load().then(async()=>{
+const mods=await Promise.all([
+import("https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"),
+import("https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js"),
+import("https://esm.sh/jszip@3.10.1")
+]);
+const GLTFLoader=mods[0].GLTFLoader,cloneSkeleton=mods[1].clone,JSZip=mods[2].default,gltfLoader=new GLTFLoader();
+let avatarTemplate=null,avatarClips=[];
+try{const avatar=await new Promise((resolve,reject)=>gltfLoader.load("/evonx-blank-rigged.glb",resolve,undefined,reject));avatarTemplate=avatar.scene;avatarClips=avatar.animations||[];}catch(e){console.warn("Avatar load failed",e)}
+
 if(stopped)return;
 const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x9bc6df);scene.fog=new T.Fog(0x9bc6df,42,105);
 const camera=new T.PerspectiveCamera(58,1,.1,180);camera.position.set(0,12,20);
@@ -224,7 +233,21 @@ function crate(x,z){mesh(new T.BoxGeometry(.8,.8,.8),wood,scene,x,.4,z);for(let 
 crate(-6,-4);crate(6,-4);crate(9,14);crate(-9,14);
 const portal=new T.Mesh(new T.TorusGeometry(1.1,.1,10,40),new T.MeshStandardMaterial({color:0x8a7bff,emissive:0x3322aa}));portal.position.set(0,2.5,-23);scene.add(portal);
 // Player and multiplayer representations.
-const makePlayer=(color,labelText)=>{const g=new T.Group(),body=new T.Mesh(new T.CapsuleGeometry(.32,.78,4,8),mat(color)),head=new T.Mesh(new T.SphereGeometry(.27,16,12),mat(0xf1d9bd));body.position.y=.95;head.position.y=1.72;body.castShadow=head.castShadow=true;g.add(body,head);const ring=new T.Mesh(new T.TorusGeometry(.43,.035,8,24),mat(color));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=128;const labelContext=labelCanvas.getContext("2d");const labelTexture=new T.CanvasTexture(labelCanvas);labelTexture.colorSpace=T.SRGBColorSpace;const labelSprite=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:true,depthTest:false}));labelSprite.scale.set(3.35,.84,1);labelSprite.position.y=2.65;g.add(labelSprite);scene.add(g);g.userData.body=body;g.userData.head=head;g.userData.labelCanvas=labelCanvas;g.userData.labelContext=labelContext;g.userData.labelTexture=labelTexture;g.userData.labelSprite=labelSprite;setPlayerLabel(g,labelText||"Player");return g};
+function setAvatarState(player,state){
+const actions=player.userData.avatarActions;if(!actions)return;
+const names=Object.keys(actions),key=names.find(k=>state==="idle"?/idle|stand/i.test(k):state==="walk"?/walk|run/i.test(k):state==="crouch"?/crouch/i.test(k):state==="wave"?/wave/i.test(k):state==="dance"?/dance|victory/i.test(k):false)||names.find(k=>/idle|stand/i.test(k))||names[0];
+if(!key||player.userData.activeAvatarAction===key)return;
+const next=actions[key];next.reset().fadeIn(.18).play();const old=actions[player.userData.activeAvatarAction];if(old&&old!==next)old.fadeOut(.18);player.userData.activeAvatarAction=key;
+}
+const makePlayer=(color,labelText)=>{const g=new T.Group(),body=new T.Mesh(new T.CapsuleGeometry(.32,.78,4,8),mat(color)),head=new T.Mesh(new T.SphereGeometry(.27,16,12),mat(0xf1d9bd));body.position.y=.95;head.position.y=1.72;body.castShadow=head.castShadow=true;g.add(body,head);
+if(avatarTemplate){
+const avatar=cloneSkeleton(avatarTemplate),bounds=new T.Box3().setFromObject(avatar),size=bounds.getSize(new T.Vector3());
+avatar.scale.setScalar(1.8/Math.max(.01,size.y));const fitted=new T.Box3().setFromObject(avatar);avatar.position.y-=fitted.min.y;
+avatar.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.add(avatar);body.visible=false;head.visible=false;
+const mixer=new T.AnimationMixer(avatar),actions={};avatarClips.forEach((clip,i)=>{actions[clip.name||("animation"+i)]=mixer.clipAction(clip)});
+g.userData.avatar=avatar;g.userData.mixer=mixer;g.userData.avatarActions=actions;if(Object.keys(actions).length)setAvatarState(g,"idle");
+}
+const ring=new T.Mesh(new T.TorusGeometry(.43,.035,8,24),mat(color));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=128;const labelContext=labelCanvas.getContext("2d");const labelTexture=new T.CanvasTexture(labelCanvas);labelTexture.colorSpace=T.SRGBColorSpace;const labelSprite=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:true,depthTest:false}));labelSprite.scale.set(3.35,.84,1);labelSprite.position.y=2.65;g.add(labelSprite);scene.add(g);g.userData.body=body;g.userData.head=head;g.userData.labelCanvas=labelCanvas;g.userData.labelContext=labelContext;g.userData.labelTexture=labelTexture;g.userData.labelSprite=labelSprite;setPlayerLabel(g,labelText||"Player");return g};
 function setPlayerLabel(player,text){const label=String(text||"Player").replace(/[<>]/g,"").slice(0,18)||"Player";const ctx=player.userData.labelContext;if(!ctx)return;ctx.clearRect(0,0,512,128);ctx.fillStyle="rgba(10,12,32,.86)";ctx.fillRect(12,12,488,104);ctx.strokeStyle="rgba(164,139,255,.95)";ctx.lineWidth=5;ctx.strokeRect(14,14,484,100);ctx.fillStyle="#ffffff";ctx.font="bold 42px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,256,66,450);player.userData.label=label;player.userData.labelTexture.needsUpdate=true}
 const me=makePlayer(0x63d9c5,tag.value),remote=new Map();tag.addEventListener("input",()=>setPlayerLabel(me,tag.value));let x=0,z=6,keys={},last=0,crouching=false,emote="",emoteUntil=0,firstPerson=true,heading=0,cameraYaw=0,targetCameraYaw=0,cameraPitch=0,targetCameraPitch=0;
 const resize=()=>{const w=Math.max(280,canvas.clientWidth),hh=440;camera.aspect=w/hh;camera.updateProjectionMatrix();renderer.setSize(w,hh,false)};resize();
@@ -260,7 +283,28 @@ status.textContent=remote.size?remote.size+" other player(s) connected in this v
 if(!stopped)setTimeout(sync,900);
 }
 sync();
-function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);x+=moveX*speed;z+=moveZ*speed;x=Math.max(-27,Math.min(27,x));z=Math.max(-27,Math.min(27,z));me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}for(const player of remote.values()){player.position.x+=(player.userData.targetX-player.position.x)*.22;player.position.z+=(player.userData.targetZ-player.position.z)*.22}portal.rotation.y+=dt*.45;renderer.render(scene,camera)}
+(async()=>{
+try{
+const response=await fetch("/aether-medieval-village-glb-import.zip");if(!response.ok)throw Error("Village archive download failed.");
+const archive=await JSZip.loadAsync(await response.arrayBuffer());
+const entries=Object.values(archive.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith(".glb"));let added=0;
+for(let i=0;i<entries.length;i++){
+const file=entries[i],buffer=await file.async("arraybuffer");
+const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
+const model=gltf.scene,bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
+const building=/buildings/i.test(file.name)||/sawmill|inn|house|stable|blacksmith|mill|bell_tower/i.test(file.name);
+model.scale.setScalar((building?5.2:1.55)/Math.max(.01,size.y));
+const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+model.position.x+=-38+(added%8)*10.8;model.position.z+=-36+Math.floor(added/8)*10.5;
+model.rotation.y=(added%4)*Math.PI/2;scene.add(model);added++;
+}
+status.textContent="Village ready · "+added+" imported GLB models · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
+}catch(e){console.warn("Village pack load failed",e);status.textContent="Village loaded · model pack issue: "+e.message}
+})();
+function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);x+=moveX*speed;z+=moveZ*speed;x=Math.max(-27,Math.min(27,x));z=Math.max(-27,Math.min(27,z));me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}setAvatarState(me,emote&&t<emoteUntil?emote:(crouching?"crouch":(forward||side?"walk":"idle")));
+if(me.userData.mixer)me.userData.mixer.update(dt);
+for(const player of remote.values()){player.position.x+=(player.userData.targetX-player.position.x)*.22;player.position.z+=(player.userData.targetZ-player.position.z)*.22;if(player.userData.mixer)player.userData.mixer.update(dt)}portal.rotation.y+=dt*.45;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 const cleanup=()=>{stopped=true;window.removeEventListener("keydown",onDown);window.removeEventListener("keyup",onUp);document.removeEventListener("mousemove",onMouseLook);if(document.pointerLockElement===renderer.domElement&&document.exitPointerLock)document.exitPointerLock();renderer.dispose();remote.clear()};
 registerCleanup(cleanup);
