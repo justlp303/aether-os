@@ -288,7 +288,7 @@ sync();
 try{
 const response=await fetch("/aether-medieval-village-glb-import.zip");if(!response.ok)throw Error("Village archive download failed.");
 const archive=await JSZip.loadAsync(await response.arrayBuffer());
-const entries=Object.values(archive.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith(".glb"));let added=0;
+const entries=Object.values(archive.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith(".glb"));let added=0,buildingCount=0,propCount=0;
 for(let i=0;i<entries.length;i++){
 const file=entries[i],buffer=await file.async("arraybuffer");
 const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
