@@ -81,14 +81,15 @@ const live=h("section","updates-section"),delayed=h("section","updates-section")
 live.append(h("h3","","Recently built and available"));
 delayed.append(h("h3","","Still in progress / delayed"));
 const shipped=[
-["Aether Group Chat","Create group conversations with multiple Aether accounts, shared message history, and image sharing."],
-["Aether Hub multiplayer","Player presence syncing, distinct join positions, visible connection status, player name labels, and smoother movement."],
+
 ["First-person and third-person views","Switch camera modes, with smoother mouse look and camera-relative movement."],
 ["Medieval village environment","A village plaza with paths, buildings, market areas, trees, and gathering spots."],
 ["Aether Chess","Legal moves, check/checkmate, draws, promotion, and fixes for the chess rules library and board sizing."],
 ["Aether Run paper world","A paper-and-ink visual style for the platform adventure."]
 ];
 const inProgress=[
+["Aether Group Chat","Group conversations with multiple Aether accounts, shared message history, and image sharing are committed and waiting for the live deployment."],
+["Aether Hub multiplayer fix","Distinct join positions and clearer multiplayer connection status are committed; verify players can see one another after the live deployment."],
 ["Aether Run relaxed update","Wider platforms, gentler jumps, no spike hazards, and checkpoints. The code is pushed and waiting for the next live deployment."],
 ["Chat image sharing","Attach images to direct messages. The code and database migration are pushed and waiting for the live deployment."],
 ["Real village model pack","The 44 imported medieval GLB models still need to be integrated into the Hub instead of relying on generated placeholder geometry."],
