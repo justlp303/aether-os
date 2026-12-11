@@ -14,13 +14,17 @@ addIcon("chat","Aether Chat","☏");addIcon("run","Aether Run","➤");addIcon("c
 let updatePrompted=false;window.showAetherUpdates=()=>{if(updatePrompted)return;updatePrompted=true;window.openApp("updates")};window.resetAetherUpdatesPrompt=()=>{updatePrompted=false};api("/auth/me").then(()=>window.showAetherUpdates()).catch(()=>{});
 function shell(head,sub){const p=h("section","extra-app"),top=h("div","extra-head");top.append(h("div","", ""));top.firstChild.append(h("h2","",head),h("p","extra-muted",sub));p.append(top);root.append(p);return p}
 async function renderChat(){
-const p=shell("Aether Chat","Direct messages, now with image sharing.");
-const layout=h("div","chat-layout"),users=h("div","chat-users","Loading users…"),main=h("div","chat-main"),log=h("div","chat-log"),form=h("form","chat-compose"),input=h("input");
+const p=shell("Aether Chat","Direct messages and group conversations.");
+const layout=h("div","chat-layout"),users=h("div","chat-users"),main=h("div","chat-main"),log=h("div","chat-log"),form=h("form","chat-compose"),input=h("input");
 input.placeholder="Write a message…";input.maxLength=2000;
 const send=h("button","extra-btn","Send"),attach=h("button","extra-btn chat-attach","＋ Image"),file=h("input");
 file.type="file";file.accept="image/*";file.hidden=true;
-const preview=h("div","chat-image-preview"),status=h("div","extra-status","Sign in to chat.");
+const preview=h("div","chat-image-preview"),status=h("div","extra-status","Loading conversations…");
 let selected=null,chosenFile=null;
+const directHeading=h("div","extra-muted","DIRECT MESSAGES"),groupHeading=h("div","extra-muted","GROUP CHATS");
+const groupTools=h("div","chat-compose"),createGroup=h("button","extra-btn","＋ New group");
+createGroup.type="button";groupTools.append(createGroup);
+users.append(directHeading,groupHeading,groupTools);
 form.append(input,attach,send);main.append(log,form,preview,file);layout.append(users,main);p.append(layout,status);
 attach.type="button";attach.onclick=()=>file.click();
 file.onchange=()=>{chosenFile=file.files&&file.files[0]||null;preview.replaceChildren();if(chosenFile){if(!chosenFile.type.startsWith("image/")){chosenFile=null;status.textContent="Choose an image file.";file.value="";return}if(chosenFile.size>8*1024*1024){chosenFile=null;status.textContent="Images must be 8 MB or smaller.";file.value="";return}const img=h("img","chat-image-thumb");img.alt="Image ready to send";img.src=URL.createObjectURL(chosenFile);preview.append(img);const remove=h("button","small-button","Remove image");remove.type="button";remove.onclick=()=>{URL.revokeObjectURL(img.src);chosenFile=null;file.value="";preview.replaceChildren()};preview.append(remove);status.textContent="Image ready to send."}};
@@ -30,11 +34,44 @@ const data=new FormData();data.append("file",image);data.append("api_key",signed
 const result=await new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST","https://api.cloudinary.com/v1_1/"+signed.cloudName+"/image/upload");xhr.onload=()=>{let value={};try{value=JSON.parse(xhr.responseText)}catch{}if(xhr.status<200||xhr.status>=300)return reject(Error(value.error?.message||"Image upload failed."));resolve(value)};xhr.onerror=()=>reject(Error("Network error while uploading image."));xhr.send(data)});
 const saved=await api("/media",{method:"POST",body:JSON.stringify(result)});return saved.asset;
 }
-async function loadUsers(){try{const d=await api("/chat/users");users.replaceChildren();d.users.forEach(u=>{const b=h("button","chat-user",u.username);b.onclick=()=>{selected=u.username;users.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));loadMessages()};users.append(b)});if(!d.users.length)users.textContent="No other Aether accounts yet."}catch(e){status.textContent=e.message+" — sign in first."}}
-async function loadMessages(){if(!selected)return;try{const d=await api("/chat/"+encodeURIComponent(selected));log.replaceChildren();d.messages.forEach(m=>{const b=h("div","chat-bubble"+(m.mine?" mine":""));b.append(h("strong","",m.mine?"You":selected));if(m.body)b.append(h("div","",m.body));if(m.image_url){const img=h("img","chat-message-image");img.src=m.image_url;img.alt="Image shared in chat";img.loading="lazy";img.addEventListener("click",()=>window.open(m.image_url,"_blank","noopener,noreferrer"));b.append(img)}b.append(h("small","extra-muted",new Date(m.created_at).toLocaleString()));log.append(b)});log.scrollTop=log.scrollHeight}catch(e){status.textContent=e.message}}
-form.onsubmit=async e=>{e.preventDefault();if(!selected){status.textContent="Choose a person first.";return}const body=input.value.trim();if(!body&&!chosenFile)return;send.disabled=true;attach.disabled=true;try{let imageAssetId=null;if(chosenFile){status.textContent="Uploading image…";const asset=await uploadChatImage(chosenFile);imageAssetId=asset.id}await api("/chat/"+encodeURIComponent(selected),{method:"POST",body:JSON.stringify({body,imageAssetId})});input.value="";if(chosenFile&&preview.querySelector("img"))URL.revokeObjectURL(preview.querySelector("img").src);chosenFile=null;file.value="";preview.replaceChildren();status.textContent="Message sent.";await loadMessages()}catch(e){status.textContent=e.message}finally{send.disabled=false;attach.disabled=false}};
-await loadUsers();if(users.querySelector("button"))users.querySelector("button").click();
-const refresh=setInterval(()=>{if(win.hidden||title.textContent!=="Aether Chat"){clearInterval(refresh);return}if(selected)loadMessages()},4000);
+function choose(item,button){selected=item;users.querySelectorAll("button[data-conversation]").forEach(b=>b.classList.toggle("active",b===button));loadMessages()}
+async function loadUsers(){
+try{
+const [d,g]=await Promise.all([api("/chat/users"),api("/chat/groups")]);
+users.replaceChildren(directHeading,groupHeading,groupTools);
+d.users.forEach(u=>{const b=h("button","chat-user",u.username);b.dataset.conversation="direct";b.onclick=()=>choose({type:"direct",username:u.username},b);users.insertBefore(b,groupHeading)});
+g.groups.forEach(group=>{const b=h("button","chat-user",group.name+" · "+group.member_count);b.dataset.conversation="group";b.onclick=()=>choose({type:"group",id:group.id,name:group.name},b);users.append(b)});
+if(!d.users.length)users.insertBefore(h("p","extra-muted","No other Aether accounts yet."),groupHeading);
+if(!g.groups.length)users.append(h("p","extra-muted","No group chats yet."));
+if(!selected){const first=users.querySelector('button[data-conversation]');if(first)first.click();else status.textContent="Create a group or wait for another Aether account."}
+}catch(e){status.textContent=e.message+" — sign in first."}
+}
+async function loadMessages(){
+if(!selected)return;
+try{
+const route=selected.type==="group"?"/chat/groups/"+encodeURIComponent(selected.id):"/chat/"+encodeURIComponent(selected.username);
+const d=await api(route);log.replaceChildren();
+d.messages.forEach(m=>{const b=h("div","chat-bubble"+(m.mine?" mine":""));b.append(h("strong","",m.mine?"You":(m.sender||selected.username)));if(m.body)b.append(h("div","",m.body));if(m.image_url){const img=h("img","chat-message-image");img.src=m.image_url;img.alt="Image shared in chat";img.loading="lazy";img.addEventListener("click",()=>window.open(m.image_url,"_blank","noopener,noreferrer"));b.append(img)}b.append(h("small","extra-muted",new Date(m.created_at).toLocaleString()));log.append(b)});
+log.scrollTop=log.scrollHeight;
+}catch(e){status.textContent=e.message}
+}
+createGroup.onclick=async()=>{
+const name=window.prompt("What should this group be called?");if(!name||!name.trim())return;
+const members=window.prompt("Enter the Aether usernames to add, separated by commas:");if(!members||!members.trim())return;
+try{const d=await api("/chat/groups",{method:"POST",body:JSON.stringify({name:name.trim(),members:members.split(",").map(x=>x.trim()).filter(Boolean)})});selected={type:"group",id:d.group.id,name:d.group.name};status.textContent="Group created!";await loadUsers();const buttons=[...users.querySelectorAll('button[data-conversation="group"]')];const b=buttons.find(x=>x.textContent.startsWith(d.group.name+" · "));if(b)b.click();else loadMessages()}catch(e){status.textContent=e.message}
+};
+form.onsubmit=async e=>{
+e.preventDefault();if(!selected){status.textContent="Choose a conversation first.";return}
+const body=input.value.trim();if(!body&&!chosenFile)return;send.disabled=true;attach.disabled=true;
+try{let imageAssetId=null;if(chosenFile){status.textContent="Uploading image…";const asset=await uploadChatImage(chosenFile);imageAssetId=asset.id}
+const route=selected.type==="group"?"/chat/groups/"+encodeURIComponent(selected.id):"/chat/"+encodeURIComponent(selected.username);
+await api(route,{method:"POST",body:JSON.stringify({body,imageAssetId})});input.value="";
+if(chosenFile&&preview.querySelector("img"))URL.revokeObjectURL(preview.querySelector("img").src);
+chosenFile=null;file.value="";preview.replaceChildren();status.textContent="Message sent.";await loadMessages()
+}catch(e){status.textContent=e.message}finally{send.disabled=false;attach.disabled=false}
+};
+await loadUsers();
+const refresh=setInterval(()=>{if(win.hidden||title.textContent!=="Aether Chat"){clearInterval(refresh);return}if(selected)loadMessages()},3500);
 registerCleanup(()=>{clearInterval(refresh);const img=preview.querySelector("img");if(img&&img.src.startsWith("blob:"))URL.revokeObjectURL(img.src)});
 }
 function renderUpdates(){
