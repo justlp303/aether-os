@@ -196,8 +196,9 @@ const wood=mat(0x79502e),darkWood=mat(0x4b3022),plaster=mat(0xe5cda0),cream=mat(
 function mesh(geo,material,parent,x,y,z,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 const ground=mesh(new T.PlaneGeometry(120,120),grass,scene,0,-.12,0,-Math.PI/2);
 function path(x,z,w,d){mesh(new T.BoxGeometry(w,.12,d),stone,scene,x,-.02,z);for(let i=0;i<Math.max(1,Math.floor(w*d/3));i++){const px=x+(Math.random()-.5)*w*.86,pz=z+(Math.random()-.5)*d*.86;mesh(new T.BoxGeometry(.48,.035,.38),i%2?darkStone:cream,scene,px,.06,pz,0,Math.random()*Math.PI,0)}}
+const villageHouseGroups=[];
 function house(x,z,s=1,wall=plaster,roofMat=roof){
-const g=new T.Group();g.position.set(x,0,z);scene.add(g);
+const g=new T.Group();g.position.set(x,0,z);scene.add(g);villageHouseGroups.push(g);
 mesh(new T.BoxGeometry(4*s,2.55*s,3.5*s),wall,g,0,1.3*s,0);
 mesh(new T.ConeGeometry(2.85*s,1.9*s,4),roofMat,g,0,3.45*s,0,0,Math.PI/4,0);
 mesh(new T.BoxGeometry(.78*s,1.45*s,.12*s),darkWood,g,0,.73*s,1.81*s);
@@ -292,12 +293,36 @@ for(let i=0;i<entries.length;i++){
 const file=entries[i],buffer=await file.async("arraybuffer");
 const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
 const model=gltf.scene,bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-const building=/buildings/i.test(file.name)||/sawmill|inn|house|stable|blacksmith|mill|bell_tower/i.test(file.name);
-model.scale.setScalar((building?5.2:1.55)/Math.max(.01,size.y));
-const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
-model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
-model.position.x+=-38+(added%8)*10.8;model.position.z+=-36+Math.floor(added/8)*10.5;
-model.rotation.y=(added%4)*Math.PI/2;scene.add(model);added++;
+const assetName=file.name.toLowerCase();
+const building=/buildings/i.test(assetName)||/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|shop|tavern/i.test(assetName);
+if(building){
+  const special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(assetName);
+  const targetHeight=special?11.5:9.4;
+  model.scale.setScalar(targetHeight/Math.max(.01,size.y));
+  const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+  // Real buildings replace the small procedural placeholders and line both sides
+  // of the village's north-south street, facing inward toward the road.
+  const houseSlots=[
+    {x:-25,z:-22,rot:Math.PI/2},{x:-25,z:-9,rot:Math.PI/2},{x:-25,z:4,rot:Math.PI/2},{x:-25,z:17,rot:Math.PI/2},{x:-25,z:30,rot:Math.PI/2},
+    {x:25,z:-22,rot:-Math.PI/2},{x:25,z:-9,rot:-Math.PI/2},{x:25,z:4,rot:-Math.PI/2},{x:25,z:17,rot:-Math.PI/2},{x:25,z:30,rot:-Math.PI/2}
+  ];
+  const slot=houseSlots[buildingCount%houseSlots.length];
+  model.position.x+=slot.x;model.position.z+=slot.z;model.rotation.y=slot.rot;
+  if(buildingCount===0)villageHouseGroups.forEach(g=>g.visible=false);
+  buildingCount++;
+}else{
+  model.scale.setScalar(2.1/Math.max(.01,size.y));
+  const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+  // Keep smaller props around the outer village lots rather than scattering
+  // them through the street or on top of the houses.
+  const propSlots=[[-34,-25],[-34,-15],[-34,-5],[-34,5],[-34,15],[-34,25],[34,-25],[34,-15],[34,-5],[34,5],[34,15],[34,25],[-18,34],[-6,34],[6,34],[18,34]];
+  const p=propSlots[propCount%propSlots.length];
+  model.position.x+=p[0];model.position.z+=p[1];model.rotation.y=(propCount%4)*Math.PI/2;
+  propCount++;
+}
+scene.add(model);added++;
 }
 status.textContent="Village ready · "+added+" imported GLB models · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
 }catch(e){console.warn("Village pack load failed",e);status.textContent="Village loaded · model pack issue: "+e.message}
