@@ -81,7 +81,8 @@ const live=h("section","updates-section"),delayed=h("section","updates-section")
 live.append(h("h3","","Recently built and available"));
 delayed.append(h("h3","","Still in progress / delayed"));
 const shipped=[
-["Aether Hub multiplayer","Player name labels, presence syncing, and smoother movement for people exploring together."],
+["Aether Group Chat","Create group conversations with multiple Aether accounts, shared message history, and image sharing."],
+["Aether Hub multiplayer","Player presence syncing, distinct join positions, visible connection status, player name labels, and smoother movement."],
 ["First-person and third-person views","Switch camera modes, with smoother mouse look and camera-relative movement."],
 ["Medieval village environment","A village plaza with paths, buildings, market areas, trees, and gathering spots."],
 ["Aether Chess","Legal moves, check/checkmate, draws, promotion, and fixes for the chess rules library and board sizing."],
@@ -233,7 +234,30 @@ waveBtn.onclick=()=>{emote="wave";emoteUntil=performance.now()+1300};
 danceBtn.onclick=()=>{emote="dance";emoteUntil=performance.now()+2200};
 viewBtn.onclick=()=>{firstPerson=!firstPerson;viewBtn.textContent=firstPerson?"Switch to Third Person":"Switch to First Person";me.visible=!firstPerson;};
 me.visible=false;
-async function sync(){if(stopped||win.hidden||title.textContent!=="3D Hub")return;try{await api("/hub/presence",{method:"POST",body:JSON.stringify({x,z,displayName:tag.value})});const d=await api("/hub/presence");const seen=new Set();d.players.filter(a=>a.username!==d.you).forEach(a=>{seen.add(a.username);const displayName=a.display_name||a.username;if(!remote.has(a.username)){const player=makePlayer(0xe6a35c,displayName);player.position.set(Number(a.x),0,Number(a.z));player.userData.targetX=Number(a.x);player.userData.targetZ=Number(a.z);remote.set(a.username,player)}const m=remote.get(a.username);m.userData.targetX=Number(a.x);m.userData.targetZ=Number(a.z);if(m.userData.label!==displayName)setPlayerLabel(m,displayName)});for(const [k,m] of remote)if(!seen.has(k)){scene.remove(m);m.userData.labelTexture.dispose();remote.delete(k)}status.textContent=remote.size+" other player(s) online · multiplayer active"}catch(e){status.textContent=e.message+" — sign in to play together"}setTimeout(sync,1200)}
+let spawnAssigned=false;
+function assignSpawn(username){
+let hash=0;for(let i=0;i<username.length;i++)hash=(hash*31+username.charCodeAt(i))>>>0;
+const slot=hash%16,angle=slot*Math.PI/8;
+return {x:Math.cos(angle)*5.2,z:6+Math.sin(angle)*5.2};
+}
+async function sync(){
+if(stopped||win.hidden||title.textContent!=="3D Hub")return;
+try{
+await api("/hub/presence",{method:"POST",body:JSON.stringify({x,z,displayName:tag.value})});
+const d=await api("/hub/presence");
+if(!spawnAssigned){const spawn=assignSpawn(d.you||"player");x=spawn.x;z=spawn.z;me.position.set(x,0,z);spawnAssigned=true}
+const seen=new Set();
+d.players.filter(a=>a.username!==d.you).forEach(a=>{
+seen.add(a.username);const displayName=a.display_name||a.username;
+if(!remote.has(a.username)){const player=makePlayer(0xe6a35c,displayName);player.position.set(Number(a.x),0,Number(a.z));player.userData.targetX=Number(a.x);player.userData.targetZ=Number(a.z);remote.set(a.username,player)}
+const m=remote.get(a.username);m.userData.targetX=Number(a.x);m.userData.targetZ=Number(a.z);
+if(m.userData.label!==displayName)setPlayerLabel(m,displayName);
+});
+for(const [k,m] of remote)if(!seen.has(k)){scene.remove(m);m.userData.labelTexture.dispose();remote.delete(k)}
+status.textContent=remote.size?remote.size+" other player(s) connected in this village":"Connected · waiting for other players to join the 3D Hub";
+}catch(e){status.textContent="Multiplayer connection issue: "+e.message}
+if(!stopped)setTimeout(sync,900);
+}
 sync();
 function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);x+=moveX*speed;z+=moveZ*speed;x=Math.max(-27,Math.min(27,x));z=Math.max(-27,Math.min(27,z));me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}for(const player of remote.values()){player.position.x+=(player.userData.targetX-player.position.x)*.22;player.position.z+=(player.userData.targetZ-player.position.z)*.22}portal.rotation.y+=dt*.45;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
