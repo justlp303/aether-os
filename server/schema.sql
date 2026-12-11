@@ -72,3 +72,28 @@ CREATE TABLE IF NOT EXISTS hub_presence (
  display_name varchar(18) NOT NULL DEFAULT 'Player',
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Group chat storage: a conversation has members and a shared message history.
+CREATE TABLE IF NOT EXISTS chat_groups (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ name varchar(48) NOT NULL,
+ created_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS chat_group_members (
+ group_id uuid NOT NULL REFERENCES chat_groups(id) ON DELETE CASCADE,
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ joined_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(group_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS chat_group_members_user ON chat_group_members(user_id,joined_at DESC);
+CREATE TABLE IF NOT EXISTS chat_group_messages (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ group_id uuid NOT NULL REFERENCES chat_groups(id) ON DELETE CASCADE,
+ sender_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ body varchar(2000) NOT NULL DEFAULT '',
+ image_url text,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CONSTRAINT chat_group_messages_body_or_image_check CHECK(char_length(body)>0 OR image_url IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS chat_group_messages_time ON chat_group_messages(group_id,created_at ASC);
