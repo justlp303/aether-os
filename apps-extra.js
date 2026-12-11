@@ -103,64 +103,94 @@ const foot=h("p","updates-foot","We'll keep this page as the Aether Works develo
 wrap.append(intro,live,delayed,foot);p.append(wrap);
 }
 function renderRun(){
-const p=shell("Aether Run","A paper-cutout platform adventure. Find the little portal at the end.");
-const box=h("div","game-shell paper-game"),canvas=h("canvas","game-canvas paper-canvas"),status=h("div","extra-status paper-status","A / D or ← / → to move · Space / W / ↑ to jump · R to restart"),controls=h("div","game-controls paper-controls");
-canvas.width=960;canvas.height=540;canvas.setAttribute("aria-label","Aether Run paper platform game");
-const left=h("button","extra-btn paper-control","◀"),right=h("button","extra-btn paper-control","▶"),jump=h("button","extra-btn paper-control","JUMP"),restart=h("button","extra-btn paper-restart","Restart");
-left.setAttribute("aria-label","Move left");right.setAttribute("aria-label","Move right");jump.setAttribute("aria-label","Jump");
-controls.append(left,right,jump,restart);box.append(canvas,status,controls);p.append(box);
-const c=canvas.getContext("2d");let keys={},player,cam=0,won=false,stopped=false,raf=0,last=0,jumpBuffer=0,coyote=0;
-const platforms=[{x:0,y:490,w:470},{x:500,y:470,w:390},{x:920,y:480,w:390},{x:1340,y:460,w:390},{x:1760,y:490,w:480}],checkpoints=[{x:70,y:420},{x:1010,y:410},{x:1840,y:420}],goal=2140;let checkpointIndex=0;
-function reset(){checkpointIndex=0;spawnAtCheckpoint();cam=0;won=false;jumpBuffer=0;coyote=0;status.textContent="Relaxed mode · A / D or ← / → to move · Space / W / ↑ to jump · R to restart"}
-function spawnAtCheckpoint(){const cp=checkpoints[checkpointIndex];player={x:cp.x,y:cp.y,vx:0,vy:0,w:27,h:42,on:false};jumpBuffer=0;coyote=0;}
+const p=shell("Aether Run","Precision platforming · reach the portal, collect shards, and beat your time.");
+const box=h("div","game-shell paper-game"),canvas=h("canvas","game-canvas paper-canvas"),status=h("div","extra-status paper-status","A / D or ← / → move · Space / W / ↑ jump · S / ↓ / Shift slide · R restart"),controls=h("div","game-controls paper-controls");
+canvas.width=960;canvas.height=540;canvas.setAttribute("aria-label","Aether Run precision platform game");
+const left=h("button","extra-btn paper-control","◀"),right=h("button","extra-btn paper-control","▶"),jump=h("button","extra-btn paper-control","JUMP"),slide=h("button","extra-btn paper-control","SLIDE"),restart=h("button","extra-btn paper-restart","Restart");
+left.setAttribute("aria-label","Move left");right.setAttribute("aria-label","Move right");jump.setAttribute("aria-label","Jump");slide.setAttribute("aria-label","Slide");
+controls.append(left,right,jump,slide,restart);box.append(canvas,status,controls);p.append(box);
+const c=canvas.getContext("2d");let keys={},player,cam=0,won=false,stopped=false,raf=0,last=0,jumpBuffer=0,coyote=0,wallSide=0,checkpointIndex=0,shards=0,startTime=performance.now(),finishTime=0;
+const platforms=[
+{x:0,y:490,w:430},{x:480,y:455,w:170},{x:700,y:420,w:160},{x:920,y:470,w:240},
+{x:1220,y:430,w:150},{x:1430,y:390,w:170},{x:1650,y:450,w:220},{x:1930,y:410,w:160},
+{x:2140,y:470,w:210},{x:2390,y:425,w:150},{x:2600,y:385,w:170},{x:2830,y:445,w:220},
+{x:3100,y:400,w:180},{x:3330,y:460,w:220},{x:3600,y:420,w:220},{x:3860,y:470,w:320}
+];
+const walls=[{x:860,y:300,w:28,h:120},{x:1575,y:275,w:28,h:115},{x:2540,y:270,w:28,h:115},{x:3280,y:290,w:28,h:130}];
+const hazards=[{x:350,y:468,w:52,h:22},{x:770,y:398,w:50,h:22},{x:1050,y:448,w:60,h:22},{x:1480,y:368,w:55,h:22},{x:1770,y:428,w:58,h:22},{x:2220,y:448,w:55,h:22},{x:2680,y:363,w:55,h:22},{x:3170,y:378,w:55,h:22},{x:3690,y:398,w:55,h:22}];
+const moving=[{x:650,y:400,w:90,h:15,base:400,range:48,speed:1.3,phase:0},{x:1320,y:365,w:95,h:15,base:365,range:55,speed:1.1,phase:2},{x:2360,y:360,w:95,h:15,base:360,range:52,speed:1.25,phase:4}];
+const checkpoints=[{x:65,y:420},{x:970,y:400},{x:1990,y:340},{x:3150,y:330}],goal=4100;
+const coins=[{x:540,y:400},{x:755,y:365},{x:990,y:410},{x:1260,y:375},{x:1510,y:335},{x:1730,y:390},{x:2180,y:410},{x:2430,y:375},{x:2660,y:335},{x:2900,y:400},{x:3370,y:415},{x:3650,y:375}].map(a=>({...a,taken:false}));
+function spawn(){const cp=checkpoints[checkpointIndex];player={x:cp.x,y:cp.y,vx:0,vy:0,w:25,h:42,on:false,sliding:false,face:1,wall:0};jumpBuffer=0;coyote=0;wallSide=0}
+function reset(){checkpointIndex=0;coins.forEach(a=>a.taken=false);shards=0;cam=0;won=false;finishTime=0;startTime=performance.now();spawn();status.textContent="Reach the portal · shards "+shards+"/"+coins.length}
 reset();
-function press(k){keys[k]=true;if(k===" "||k==="w"||k==="arrowup")jumpBuffer=.22}
+function press(k){keys[k]=true;if(k===" "||k==="w"||k==="arrowup")jumpBuffer=.18}
 function release(k){keys[k]=false}
 restart.onclick=reset;
 const down=e=>{const k=e.key.toLowerCase();if([" ","arrowup","arrowleft","arrowright"].includes(k))e.preventDefault();press(k);if(k==="r")reset()};
-const up=e=>release(e.key.toLowerCase());
-const clearKeys=()=>{keys={}};
+const up=e=>release(e.key.toLowerCase()),clearKeys=()=>{keys={}};
 window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clearKeys);
 function bindHold(btn,k){const start=e=>{e.preventDefault();btn.setPointerCapture?.(e.pointerId);press(k)},end=e=>{e.preventDefault();release(k)};btn.addEventListener("pointerdown",start);btn.addEventListener("pointerup",end);btn.addEventListener("pointercancel",end);btn.addEventListener("lostpointercapture",end);return()=>{btn.removeEventListener("pointerdown",start);btn.removeEventListener("pointerup",end);btn.removeEventListener("pointercancel",end);btn.removeEventListener("lostpointercapture",end)}}
-const unbind=[bindHold(left,"arrowleft"),bindHold(right,"arrowright"),bindHold(jump," ")];
+const unbind=[bindHold(left,"arrowleft"),bindHold(right,"arrowright"),bindHold(jump," "),bindHold(slide,"shift")];
 function hit(a,b){return a.x+a.w>b.x&&a.x<b.x+b.w&&a.y+a.h>b.y&&a.y<b.y+b.h}
-function drawPaper(){
+function drawBackground(){
 c.fillStyle="#f5e9c9";c.fillRect(0,0,960,540);
-for(let i=0;i<90;i++){const x=(i*137)%960,y=(i*83)%540;c.fillStyle=i%3?"rgba(110,82,48,.055)":"rgba(255,255,255,.32)";c.fillRect(x,y,1.5,1.5)}
-c.strokeStyle="rgba(116,83,48,.12)";c.lineWidth=1;c.setLineDash([3,7]);for(let y=28;y<540;y+=34){c.beginPath();c.moveTo(0,y);c.lineTo(960,y);c.stroke()}c.setLineDash([]);
-c.fillStyle="#9a754b";c.font="bold 17px Georgia";c.fillText("AETHER RUN  /  PAPER TRAIL",24,32);
+for(let i=0;i<100;i++){const x=(i*137-cam*.18)%960,y=(i*83)%540;c.fillStyle=i%3?"rgba(110,82,48,.055)":"rgba(255,255,255,.32)";c.fillRect((x+960)%960,y,1.5,1.5)}
+c.fillStyle="rgba(132,105,67,.10)";for(let i=0;i<12;i++){const x=((i*180-cam*.3)%1100+1100)%1100;c.beginPath();c.arc(x,160+(i%3)*38,32+(i%4)*10,0,Math.PI*2);c.fill()}
+c.fillStyle="#9a754b";c.font="bold 17px Georgia";c.fillText("AETHER RUN  /  THE SHATTERED TRAIL",24,32);
+c.fillStyle="#765c3e";c.font="bold 14px system-ui";c.fillText("SHARDS "+shards+" / "+coins.length,790,32);
 }
 function frame(t){
 if(stopped)return;raf=requestAnimationFrame(frame);const dt=Math.min(.033,(t-last)/1000||.016);last=t;
-drawPaper();
+moving.forEach(m=>m.y=m.base+Math.sin(t*.001*m.speed+m.phase)*m.range);
+drawBackground();
 if(!won){
-const leftHeld=keys.a||keys.arrowleft,rightHeld=keys.d||keys.arrowright,dir=(rightHeld?1:0)-(leftHeld?1:0);
-player.vx+=dir*25*dt;player.vx*=dir?Math.pow(.90,dt*60):Math.pow(.72,dt*60);player.vx=Math.max(-3.8,Math.min(3.8,player.vx));
-if(player.on)coyote=.16;else coyote=Math.max(0,coyote-dt);
+const leftHeld=keys.a||keys.arrowleft,rightHeld=keys.d||keys.arrowright,dir=(rightHeld?1:0)-(leftHeld?1:0),sliding=!!(keys.s||keys.arrowdown||keys.shift);
+if(dir)player.face=dir;
+player.sliding=sliding&&player.on;
+const targetW=player.sliding?38:25,targetH=player.sliding?24:42;
+if(player.h!==targetH){const bottom=player.y+player.h;player.h=targetH;player.w=targetW;player.y=bottom-player.h}
+const accel=player.on?34:22,max=player.sliding?7.2:6.4;
+player.vx+=dir*accel*dt;player.vx*=dir?Math.pow(.91,dt*60):Math.pow(player.on?.78:.985,dt*60);player.vx=Math.max(-max,Math.min(max,player.vx));
+if(player.on)coyote=.13;else coyote=Math.max(0,coyote-dt);
 jumpBuffer=Math.max(0,jumpBuffer-dt);
-if(jumpBuffer>0&&coyote>0){player.vy=-10.8;player.on=false;coyote=0;jumpBuffer=0}
-player.vy=Math.min(12,player.vy+29*dt);
-const oldX=player.x,oldY=player.y;player.x+=player.vx*60*dt;
-for(const pl of platforms){const verticalOverlap=player.y+player.h>pl.y+4&&player.y<pl.y+50;if(verticalOverlap&&oldX+player.w<=pl.x&&player.x+player.w>pl.x){player.x=pl.x-player.w;player.vx=0}else if(verticalOverlap&&oldX>=pl.x+pl.w&&player.x<pl.x+pl.w){player.x=pl.x+pl.w;player.vx=0}}
+if(jumpBuffer>0&&(coyote>0||player.wall)){
+player.vy=-11.8;
+if(player.wall){player.vx=-player.wall*7.5;player.face=-player.wall}
+player.on=false;coyote=0;player.wall=0;jumpBuffer=0;
+}
+player.vy=Math.min(13,player.vy+31*dt);
+const oldX=player.x,oldY=player.y;player.x+=player.vx*60*dt;player.wall=0;
+const solids=platforms.concat(moving);
+for(const pl of solids){
+const vertical=player.y+player.h>pl.y+4&&player.y<pl.y+55;
+if(vertical&&oldX+player.w<=pl.x&&player.x+player.w>pl.x){player.x=pl.x-player.w;player.vx=0;player.wall=1}
+else if(vertical&&oldX>=pl.x+pl.w&&player.x<pl.x+pl.w){player.x=pl.x+pl.w;player.vx=0;player.wall=-1}
+}
+for(const w of walls){const rect={x:w.x,y:w.y,w:w.w,h:w.h};if(hit(player,rect)){if(oldX+player.w<=w.x){player.x=w.x-player.w;player.vx=0;player.wall=1}else if(oldX>=w.x+w.w){player.x=w.x+w.w;player.vx=0;player.wall=-1}else if(oldY+player.h<=w.y){player.y=w.y-player.h;player.vy=0}}}
 player.y+=player.vy*60*dt;player.on=false;
-for(const pl of platforms){if(player.x+player.w>pl.x&&player.x<pl.x+pl.w&&oldY+player.h<=pl.y+3&&player.y+player.h>=pl.y&&player.vy>=0){player.y=pl.y-player.h;player.vy=0;player.on=true}}
-if(player.y>620){spawnAtCheckpoint();status.textContent="No worries — back at your last checkpoint!"}
-for(let i=checkpointIndex+1;i<checkpoints.length;i++){if(player.x>=checkpoints[i].x){checkpointIndex=i;status.textContent="Checkpoint saved! Keep exploring.";}}
-if(player.x+player.w>goal){won=true;status.textContent="You made it! Great run. Press Restart to play again."}
-cam=Math.max(0,Math.min(1280,player.x-280));
+for(const pl of solids){if(player.x+player.w>pl.x&&player.x<pl.x+pl.w&&oldY+player.h<=pl.y+4&&player.y+player.h>=pl.y&&player.vy>=0){player.y=pl.y-player.h;player.vy=0;player.on=true}}
+for(const hz of hazards){if(hit(player,hz)){spawn();status.textContent="Watch the spikes — checkpoint restored."}}
+if(player.y>650){spawn();status.textContent="Try that jump again — checkpoint restored."}
+for(const cp of checkpoints){if(player.x>=cp.x&&checkpoints.indexOf(cp)>checkpointIndex){checkpointIndex=checkpoints.indexOf(cp);status.textContent="Checkpoint saved · shard hunt "+shards+"/"+coins.length}}
+coins.forEach(coin=>{if(!coin.taken&&hit(player,{x:coin.x-9,y:coin.y-9,w:18,h:18})){coin.taken=true;shards++;status.textContent="Shard collected! "+shards+"/"+coins.length}});
+if(player.x+player.w>goal){won=true;finishTime=(performance.now()-startTime)/1000;status.textContent="Portal reached! "+finishTime.toFixed(2)+"s · "+shards+"/"+coins.length+" shards · press Restart to race again."}
+cam=Math.max(0,Math.min(goal-650,player.x-280));
 }
 c.save();c.translate(-cam,0);
-// Layered paper platforms with ink outlines and folded highlights.
-platforms.forEach((pl,i)=>{c.fillStyle=i%2?"#d5bd8d":"#e4cea0";c.strokeStyle="#725638";c.lineWidth=3;c.beginPath();c.rect(pl.x,pl.y,pl.w,50);c.fill();c.stroke();c.strokeStyle="#fff4d5";c.lineWidth=3;c.beginPath();c.moveTo(pl.x+5,pl.y+7);c.lineTo(pl.x+pl.w-5,pl.y+7);c.stroke();c.strokeStyle="#9b7951";c.lineWidth=1;c.beginPath();c.moveTo(pl.x+12,pl.y+30);c.lineTo(pl.x+pl.w-12,pl.y+30);c.stroke()});
-// Hazards removed in Relaxed Mode: this run is about exploring and jumping.
-checkpoints.forEach((cp,i)=>{if(i===0)return;c.fillStyle=i<=checkpointIndex?"#6f9b7b":"#b79b6b";c.strokeStyle="#65513b";c.lineWidth=2;c.beginPath();c.moveTo(cp.x,cp.y+40);c.lineTo(cp.x,cp.y-28);c.lineTo(cp.x+22,cp.y-18);c.lineTo(cp.x,cp.y-8);c.fill();c.stroke()});
-c.fillStyle="#d9a84e";c.strokeStyle="#76542e";c.lineWidth=4;c.beginPath();c.ellipse(goal+4,438,15,49,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle="#fff0bd";c.beginPath();c.ellipse(goal+4,438,7,39,0,0,Math.PI*2);c.fill();
-// Paper adventurer: folded body, round head and ink details.
-c.fillStyle="#fff8e8";c.strokeStyle="#574b3a";c.lineWidth=3;c.beginPath();c.arc(player.x+14,player.y+9,10,0,Math.PI*2);c.fill();c.stroke();
-c.fillStyle="#83a9a0";c.beginPath();c.moveTo(player.x+5,player.y+20);c.lineTo(player.x+23,player.y+20);c.lineTo(player.x+27,player.y+38);c.lineTo(player.x+2,player.y+38);c.closePath();c.fill();c.stroke();
-c.strokeStyle="#574b3a";c.lineWidth=3;c.lineCap="round";c.beginPath();c.moveTo(player.x+7,player.y+26);c.lineTo(player.x+1,player.y+35);c.moveTo(player.x+21,player.y+26);c.lineTo(player.x+27,player.y+34);c.moveTo(player.x+9,player.y+38);c.lineTo(player.x+7,player.y+44);c.moveTo(player.x+19,player.y+38);c.lineTo(player.x+22,player.y+44);c.stroke();
-c.fillStyle="#554737";c.beginPath();c.arc(player.x+11,player.y+8,1.5,0,Math.PI*2);c.arc(player.x+17,player.y+8,1.5,0,Math.PI*2);c.fill();
+platforms.forEach((pl,i)=>{c.fillStyle=i%2?"#d5bd8d":"#e4cea0";c.strokeStyle="#725638";c.lineWidth=3;c.beginPath();c.rect(pl.x,pl.y,pl.w,50);c.fill();c.stroke();c.strokeStyle="#fff4d5";c.lineWidth=3;c.beginPath();c.moveTo(pl.x+5,pl.y+7);c.lineTo(pl.x+pl.w-5,pl.y+7);c.stroke()});
+moving.forEach(pl=>{c.fillStyle="#a9b9a5";c.strokeStyle="#4c675d";c.lineWidth=3;c.fillRect(pl.x,pl.y,pl.w,15);c.strokeRect(pl.x,pl.y,pl.w,15)});
+walls.forEach(w=>{c.fillStyle="#b28b60";c.strokeStyle="#725638";c.lineWidth=3;c.fillRect(w.x,w.y,w.w,w.h);c.strokeRect(w.x,w.y,w.w,w.h)});
+hazards.forEach(hz=>{c.fillStyle="#b84c48";c.strokeStyle="#6e3430";c.lineWidth=2;c.beginPath();for(let x=0;x<hz.w;x+=18){c.moveTo(hz.x+x,hz.y+hz.h);c.lineTo(hz.x+x+9,hz.y);c.lineTo(hz.x+x+18,hz.y+hz.h)}c.closePath();c.fill();c.stroke()});
+checkpoints.forEach((cp,i)=>{c.strokeStyle="#594a39";c.lineWidth=4;c.beginPath();c.moveTo(cp.x,cp.y+40);c.lineTo(cp.x,cp.y-28);c.stroke();c.fillStyle=i<=checkpointIndex?"#6f9b7b":"#b79b6b";c.beginPath();c.moveTo(cp.x,cp.y-27);c.lineTo(cp.x+26,cp.y-17);c.lineTo(cp.x,cp.y-7);c.fill()});
+coins.forEach(coin=>{if(coin.taken)return;c.fillStyle="#e2b74d";c.strokeStyle="#76542e";c.lineWidth=2;c.beginPath();c.arc(coin.x,coin.y,9,0,Math.PI*2);c.fill();c.stroke();c.fillStyle="#fff1b9";c.fillRect(coin.x-2,coin.y-5,3,10)});
+c.fillStyle="#d9a84e";c.strokeStyle="#76542e";c.lineWidth=4;c.beginPath();c.ellipse(goal+4,438,17,49,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle="#fff0bd";c.beginPath();c.ellipse(goal+4,438,8,39,0,0,Math.PI*2);c.fill();
+c.fillStyle="#fff8e8";c.strokeStyle="#574b3a";c.lineWidth=3;c.beginPath();c.roundRect(player.x,player.y,player.w,player.h,player.sliding?9:5);c.fill();c.stroke();
+c.fillStyle="#83a9a0";c.fillRect(player.x+4,player.y+player.h*.45,player.w-8,player.h*.48);c.strokeStyle="#574b3a";c.lineWidth=2;c.beginPath();c.moveTo(player.x+player.w*.35,player.y+player.h*.5);c.lineTo(player.x+player.w*.35,player.y+player.h*.62);c.stroke();
+c.fillStyle="#554737";c.beginPath();c.arc(player.x+(player.face>0?player.w*.68:player.w*.32),player.y+player.h*.23,2,0,Math.PI*2);c.fill();
 c.restore();
+if(!won){c.fillStyle="rgba(62,49,32,.16)";c.fillRect(20,48,180,7);c.fillStyle="#8b7755";c.fillRect(20,48,180*Math.min(1,player.x/goal),7)}
+else{c.fillStyle="rgba(61,48,31,.10)";c.fillRect(0,0,960,540);c.fillStyle="#765c3e";c.font="bold 30px Georgia";c.fillText("TRAIL COMPLETE",350,270);c.font="16px system-ui";c.fillText("Time "+finishTime.toFixed(2)+"s  ·  Shards "+shards+"/"+coins.length,370,300)}
 }
 raf=requestAnimationFrame(frame);
 registerCleanup(()=>{stopped=true;cancelAnimationFrame(raf);window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clearKeys);unbind.forEach(fn=>fn());keys={}})
