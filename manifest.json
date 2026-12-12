@@ -14,6 +14,12 @@
   "theme_color": "#090b20",
   "icons": [
     {
+      "src": "/aether-favicon-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/aether-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
