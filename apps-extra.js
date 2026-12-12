@@ -331,7 +331,7 @@ const houseSlots=[
 const serviceSlots=[
 {match:/inn|tavern/,x:-7,z:-17,rot:Math.PI},
 {match:/blacksmith|smithy|smith/,x:7,z:17,rot:0},
-{match:/log.?cut|lumber|saw.?bench/,x:0,z:16,rot:0},
+
 {match:/mill|sawmill/,x:-22,z:17,rot:0},
 {match:/bell.?tower|tower/,x:0,z:22,rot:0},
 {match:/stable/,x:22,z:17,rot:0},
@@ -371,7 +371,7 @@ if(m.emissive){m.emissive.copy(base);m.emissiveIntensity=.48;}
 m.needsUpdate=true;
 });
 });
-const isBuilding=/log.?cut|lumber|saw.?bench|sawmill|inn|house|cottage|stable|blacksmith|smithy|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
+const isBuilding=/sawmill|inn|house|cottage|stable|blacksmith|smithy|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
 if(isBuilding)importedBuildings.push({model,baseName,size});
 else importedProps.push({model,baseName,size});
 }
@@ -402,7 +402,8 @@ const asset=importedProps[i],{model,baseName,size}=asset;
 const foliage=/tree|bush|plant|flower|shrub/i.test(baseName);
 const largeProp=/cart|wagon|fountain|well|statue|fence|gate|bridge|windmill/i.test(baseName);
 const smallProp=/barrel|crate|bucket|basket|pot|bottle|mug|lantern|stool|chair|bench|table|sign|rock|stone|tool|sack|hay|woodpile/i.test(baseName);
-const targetHeight=foliage?2.85:largeProp?2.25:smallProp?1.05:1.55;
+const logStation=/log.?cut|lumber.?station|saw.?bench/i.test(baseName);
+const targetHeight=logStation?1.15:foliage?2.85:largeProp?2.25:smallProp?1.05:1.55;
 model.scale.setScalar(targetHeight/Math.max(.01,size.y));
 const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
 model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
