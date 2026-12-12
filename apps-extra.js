@@ -84,6 +84,7 @@ const shipped=[
 
 ["First-person and third-person views","Switch camera modes, with smoother mouse look and camera-relative movement."],
 ["Medieval village environment","A village plaza with paths, buildings, market areas, trees, and gathering spots."],
+["Village lighting and street polish","Brighter natural daylight, softer shadows, improved building readability, and connected paths on both sides of the main street."],
 ["Aether Chess","Legal moves, check/checkmate, draws, promotion, and fixes for the chess rules library and board sizing."],
 ["Aether Run paper world","A paper-and-ink visual style for the platform adventure."]
 ];
@@ -218,9 +219,11 @@ try{const avatar=await new Promise((resolve,reject)=>gltfLoader.load("/evonx-bla
 if(stopped)return;
 const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x9bc6df);scene.fog=new T.Fog(0x9bc6df,42,105);
 const camera=new T.PerspectiveCamera(58,1,.1,180);camera.position.set(0,12,20);
-const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;canvas.replaceChildren(renderer.domElement);renderer.domElement.style.width="100%";renderer.domElement.style.height="440px";renderer.domElement.style.display="block";renderer.domElement.tabIndex=0;
-scene.add(new T.HemisphereLight(0xd8edff,0x657044,2.1));
-const sun=new T.DirectionalLight(0xffedcf,2.2);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=T.SRGBColorSpace;canvas.replaceChildren(renderer.domElement);renderer.domElement.style.width="100%";renderer.domElement.style.height="440px";renderer.domElement.style.display="block";renderer.domElement.tabIndex=0;
+scene.add(new T.HemisphereLight(0xe8f5ff,0x9a966f,3.0));
+const sun=new T.DirectionalLight(0xfff1d8,2.6);sun.position.set(-22,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.035;sun.shadow.radius=5;scene.add(sun);
+const fill=new T.DirectionalLight(0xc7e2ff,1.25);fill.position.set(24,18,-24);scene.add(fill);
+scene.add(new T.AmbientLight(0xffffff,0.55));
 const mat=(color,roughness=.9)=>new T.MeshStandardMaterial({color,roughness});
 const wood=mat(0x79502e),darkWood=mat(0x4b3022),plaster=mat(0xe5cda0),cream=mat(0xf1dfb8),roof=mat(0x743b32),roof2=mat(0x57342c),stone=mat(0x898477),darkStone=mat(0x5c5b55),grass=mat(0x6d9450),leaf=mat(0x477b42),leaf2=mat(0x71964c),metal=mat(0x454b4c),water=mat(0x4d9fb0);
 function mesh(geo,material,parent,x,y,z,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -245,7 +248,9 @@ function tower(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);mes
 function gazebo(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);for(let i=0;i<6;i++){const a=i*Math.PI/3;mesh(new T.CylinderGeometry(.09,.12,2.7,7),wood,g,Math.cos(a)*2,1.35,Math.sin(a)*2)}mesh(new T.ConeGeometry(2.6,1.5,6),roof,g,0,3.35,0)}
 function bonfire(x,z){const g=new T.Group();g.position.set(x,0,z);scene.add(g);mesh(new T.CylinderGeometry(.75,.85,.22,10),darkStone,g,0,.12,0);for(let i=0;i<6;i++){const a=i*Math.PI/3;mesh(new T.CylinderGeometry(.1,.12,1.35,6),wood,g,Math.cos(a)*.28,.38,Math.sin(a)*.28,Math.PI/2,0,a)}mesh(new T.ConeGeometry(.38,1.15,7),mat(0xff9b36,.6),g,0,.9,0)}
 // Village green, paths and central square.
-path(0,1,5,48);path(0,-2,42,4);path(-14,1,4,25);path(14,1,4,25);path(0,17,34,3);
+path(0,1,7,58);path(0,-2,48,5);path(-14,1,4,30);path(14,1,4,30);path(0,17,40,4);
+// Side lanes connect both rows of homes back into the central market street.
+path(-25,-8,4,44);path(25,-8,4,44);path(0,-27,54,4);path(0,29,54,4);
 mesh(new T.BoxGeometry(15,.14,13),mat(0xb4a88d),scene,0,-.01,0);
 well(0,0);stall(-5,-1,0x9f443b);stall(5,-1,0x426b9b);bench(-3,4,.2);bench(3,4,-.2);
 // Homes and village services.
@@ -323,8 +328,12 @@ for(let i=0;i<entries.length;i++){
 const file=entries[i],buffer=await file.async("arraybuffer");
 const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
 const model=gltf.scene,bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
+model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.16);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.82);if(m&&m.emissive)m.emissive.setRGB(.035,.028,.018)})}});
 const assetName=file.name.toLowerCase();
-const building=/buildings/i.test(assetName)||/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|shop|tavern/i.test(assetName);
+const baseName=assetName.split("/").pop().replace(/\\.glb$/i,"");
+// Classify by the actual model filename, not its parent folder (otherwise every
+// prop inside a folder named "Buildings" gets stacked into the same house slots).
+const building=/(^|[_\\-\\s])(sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building)([_\\-\\s]|$)/i.test(baseName);
 if(building){
   const special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(assetName);
   const targetHeight=special?11.5:9.4;
@@ -334,12 +343,11 @@ if(building){
   // Real buildings replace the small procedural placeholders and line both sides
   // of the village's north-south street, facing inward toward the road.
   const houseSlots=[
-    {x:-25,z:-22,rot:Math.PI/2},{x:-25,z:-9,rot:Math.PI/2},{x:-25,z:4,rot:Math.PI/2},{x:-25,z:17,rot:Math.PI/2},{x:-25,z:30,rot:Math.PI/2},
-    {x:25,z:-22,rot:-Math.PI/2},{x:25,z:-9,rot:-Math.PI/2},{x:25,z:4,rot:-Math.PI/2},{x:25,z:17,rot:-Math.PI/2},{x:25,z:30,rot:-Math.PI/2}
+    {x:-28,z:-22,rot:Math.PI/2},{x:-28,z:-9,rot:Math.PI/2},{x:-28,z:4,rot:Math.PI/2},{x:-28,z:17,rot:Math.PI/2},{x:-28,z:30,rot:Math.PI/2},
+    {x:28,z:-22,rot:-Math.PI/2},{x:28,z:-9,rot:-Math.PI/2},{x:28,z:4,rot:-Math.PI/2},{x:28,z:17,rot:-Math.PI/2},{x:28,z:30,rot:-Math.PI/2}
   ];
   const slot=houseSlots[buildingCount%houseSlots.length];
   model.position.x+=slot.x;model.position.z+=slot.z;model.rotation.y=slot.rot;
-  if(buildingCount===0)villageHouseGroups.forEach(g=>g.visible=false);
   buildingCount++;
 }else{
   model.scale.setScalar(2.1/Math.max(.01,size.y));
@@ -347,7 +355,7 @@ if(building){
   model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
   // Keep smaller props around the outer village lots rather than scattering
   // them through the street or on top of the houses.
-  const propSlots=[[-34,-25],[-34,-15],[-34,-5],[-34,5],[-34,15],[-34,25],[34,-25],[34,-15],[34,-5],[34,5],[34,15],[34,25],[-18,34],[-6,34],[6,34],[18,34]];
+  const propSlots=[[-39,-25],[-39,-15],[-39,-5],[-39,5],[-39,15],[-39,25],[39,-25],[39,-15],[39,-5],[39,5],[39,15],[39,25],[-18,38],[-6,38],[6,38],[18,38]];
   const p=propSlots[propCount%propSlots.length];
   model.position.x+=p[0];model.position.z+=p[1];model.rotation.y=(propCount%4)*Math.PI/2;
   propCount++;
