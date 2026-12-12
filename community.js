@@ -59,7 +59,7 @@
    const extras=el("input","community-input");extras.type="file";extras.multiple=true;extras.accept=".css,.js,text/css,text/javascript,application/javascript";
    const icon=el("input","community-input");icon.type="file";icon.accept="image/png,image/jpeg,image/webp,image/gif";icon.title="PNG, JPG, WEBP, or GIF up to 500 KB";
    const st=status(card,existing?"Choose replacement files if you want to change them, then save the update.":"Choose your HTML file and publish.");
-   card.append(field("App name",name),field("Description",desc),field("Version",version),field("HTML app file",html),field("Optional CSS / JavaScript files",extras),field("App icon (optional)",icon));
+   card.append(field("App name",name),field("Description",desc),field("Version",version),field("HTML app file",html),field("Optional CSS / JavaScript files",extras),field("App icon (optional)",icon),note("PNG, JPG, WEBP, or GIF · maximum file size: 500 KB."));
    const publishBtn=btn(existing?"Save update":"Publish app",async()=>{
     const file=html.files[0];
     if(!name.value.trim()||(!file&&!existing)){st.textContent="Add an app name and choose an HTML file.";return}
