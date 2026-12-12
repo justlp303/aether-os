@@ -1,4 +1,4 @@
-const CACHE_NAME = "aether-os-shell-v2";
+const CACHE_NAME = "aether-os-shell-v3";
 const SHELL_FILES = [
   "/",
   "/index.html",
@@ -14,6 +14,7 @@ const SHELL_FILES = [
   "/boot.js",
   "/boot.css",
   "/aether-icon.svg",
+  "/aether-favicon-128.png",
   "/user-dock-1024.png",
   "/bot-message-square-dock-1024.png",
   "/folder-dock.svg",
