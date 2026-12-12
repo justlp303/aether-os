@@ -150,8 +150,8 @@ app.delete("/api/admin/badges/:username/:badgeKey",auth,adminOnly,async(req,res)
  if(q.rowCount)await pool.query("INSERT INTO badge_audit(target_user_id,actor_user_id,badge_key,action) VALUES($1,$2,$3,'revoke')",[u.rows[0].id,req.user.sub,req.params.badgeKey]);
  res.json({ok:true,revoked:!!q.rowCount});
  }catch(e){console.error("badge revoke",e.message);res.status(500).json({error:"Could not revoke badge."});}});
-app.get("/api/market/apps",auth,async(_req,res)=>{try{
- const q=await pool.query("SELECT a.id,a.name,a.description,a.version,a.icon_data,a.created_at,a.updated_at,u.username AS creator,(SELECT count(*)::int FROM community_app_installs i WHERE i.app_id=a.id) AS installs FROM community_apps a JOIN users u ON u.id=a.creator_id ORDER BY a.updated_at DESC LIMIT 100");
+app.get("/api/market/apps",auth,async(req,res)=>{try{
+ const q=await pool.query("SELECT a.id,a.name,a.description,a.version,a.icon_data,a.created_at,a.updated_at,u.username AS creator,(a.creator_id=$1) AS mine,(SELECT count(*)::int FROM community_app_installs i WHERE i.app_id=a.id) AS installs FROM community_apps a JOIN users u ON u.id=a.creator_id ORDER BY a.updated_at DESC LIMIT 100",[req.user.sub]);
  res.json({apps:q.rows});
  }catch(e){console.error("market list",e.message);res.status(500).json({error:"Could not load the App Market."});}});
 app.post("/api/market/apps",auth,async(req,res)=>{try{
