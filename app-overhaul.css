@@ -1,0 +1,172 @@
+
+/* Part 2 — individual app surfaces and interaction polish */
+.app-panel{animation:app-enter .24s ease both}
+@keyframes app-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.app-panel>h2{display:flex;align-items:center;gap:10px}
+.app-panel>h2:before{content:"";width:4px;height:22px;border-radius:8px;background:linear-gradient(180deg,var(--app-accent),var(--app-accent-2));box-shadow:0 0 14px #a995ff55}
+.app-panel h3{color:#e7e4ff}
+.app-panel .toolbar,.account-form{padding:15px;border:1px solid var(--app-border);border-radius:15px;background:rgba(255,255,255,.025)}
+.account-form{max-width:680px}
+.account-form input[type=file]{max-width:100%;color:#bfc0dc}
+.account-form input[type=file]::file-selector-button{margin-right:12px;padding:8px 11px;border:1px solid var(--app-border);border-radius:9px;background:rgba(169,149,255,.13);color:#eeeaff}
+.app-panel .file-list{gap:12px}
+.app-panel .file-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 14px;padding:16px}
+.app-panel .file-row>strong,.app-panel .file-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.app-panel .file-row>p,.app-panel .file-row>.file-preview{grid-column:1/-1}
+.app-panel .file-row .file-preview{width:100%;max-height:360px;object-fit:contain;margin:5px auto}
+.app-panel .file-row video.file-preview{background:#050711}
+.app-panel .file-viewer{padding:18px}
+.app-panel .task-row{min-height:54px}
+.app-panel .task-row span{flex:1}
+.app-panel .calc-display{min-height:66px;padding:16px 18px;font-size:30px;background:linear-gradient(130deg,rgba(17,22,50,.95),rgba(35,29,75,.7));border-color:var(--app-border-strong)}
+.app-panel .calc-key{min-height:54px;font-weight:650}
+.app-panel .calc-key:last-child{background:linear-gradient(120deg,rgba(137,105,238,.48),rgba(70,139,202,.32))}
+.app-panel .calendar-date{margin:25px 0 14px;line-height:1.1}
+.app-panel .info-row{min-height:50px}
+.app-panel .setting-row{display:flex;flex-wrap:wrap}
+.app-panel .setting-row select{min-height:38px}
+.app-panel .notice{overflow-wrap:anywhere}
+.app-panel .community-panel,.community-panel{border:1px solid var(--app-border);border-radius:16px;background:rgba(255,255,255,.025);padding:16px}
+.community-grid{gap:12px}
+.community-card{border:1px solid var(--app-border);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.018));padding:15px;min-width:0}
+.community-card h3{margin:10px 0 6px}
+.community-input{min-height:42px;border-radius:11px}
+.community-banner{border-radius:14px;overflow:hidden}
+.community-avatar{border:2px solid rgba(169,149,255,.55);box-shadow:0 0 22px rgba(169,149,255,.16)}
+.community-actions{gap:9px;flex-wrap:wrap}
+.community-empty{border:1px dashed var(--app-border-strong);border-radius:14px;padding:22px;text-align:center;color:#aeb1d1}
+.extra-app{animation:app-enter .24s ease both}
+.extra-app .extra-head h2{font-size:clamp(21px,2.4vw,27px);letter-spacing:-.65px}
+.extra-app .extra-head:before{content:"";width:4px;height:22px;border-radius:8px;background:linear-gradient(180deg,var(--app-accent),var(--app-accent-2))}
+.extra-app .extra-head{justify-content:flex-start}
+.chat-layout{height:min(540px,calc(100vh - 260px))!important;min-height:340px}
+.chat-users{display:flex;flex-direction:column;gap:8px}
+.chat-users .extra-muted{padding:5px 3px;color:#aaa5d4;font-size:10px;letter-spacing:1px;font-weight:750}
+.chat-user{border:1px solid transparent!important;padding:11px 12px!important}
+.chat-user.active{background:rgba(151,126,255,.16)!important;border-color:rgba(169,149,255,.35)!important}
+.chat-main{display:flex;flex-direction:column;min-height:0}
+.chat-log{flex:1;min-height:0;padding:8px;display:flex;flex-direction:column;gap:10px}
+.chat-compose{display:flex;gap:8px;align-items:center;padding:10px 0 0}
+.chat-compose input{flex:1;width:0;min-width:0}
+.chat-bubble{max-width:min(82%,520px);padding:10px 13px;line-height:1.5;background:rgba(132,112,215,.12)}
+.chat-message-image{max-width:100%;border-radius:10px}
+.updates-wrap{display:grid;gap:15px}
+.updates-intro{margin:0;border:1px solid var(--app-border);color:#e5e2ff;line-height:1.6}
+.updates-section{display:grid;gap:10px}
+.updates-section h3{margin:5px 0;color:#cfc7ff}
+.update-card{display:grid;gap:7px;padding:15px 17px}
+.update-card strong{font-size:13px}
+.update-card p{margin:0;color:#b4b6d2;font-size:12px;line-height:1.6}
+.update-state{justify-self:start;padding:5px 8px;border:1px solid rgba(169,149,255,.25);border-radius:20px;background:rgba(169,149,255,.1);color:#cfc4ff;font-size:9px;font-weight:800;letter-spacing:.8px}
+.game-shell,.chess-shell,.hub-shell{padding:15px!important}
+.game-canvas,.paper-canvas{overflow:hidden;background:linear-gradient(145deg,#141a39,#080c20)}
+.game-controls,.hub-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:13px}
+.paper-status,.extra-status{padding:9px 11px;background:rgba(255,255,255,.035);border:1px solid var(--app-border);color:#bfc1df;font-size:11px;line-height:1.5}
+.chess-shell{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(180px,.7fr);gap:16px}
+.chess-board{width:min(100%,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));overflow:hidden;border:5px solid rgba(190,183,255,.18);border-radius:12px;box-shadow:0 14px 35px #0005}
+.chess-square{min-width:0;min-height:0;border:0!important;border-radius:0!important;display:grid;place-items:center;font-size:clamp(18px,3.4vw,38px);padding:0}
+.chess-square.light{background:#d8d2e8!important;color:#34314a!important}
+.chess-square.dark{background:#77708f!important;color:#f7f2ff!important}
+.chess-square.selected{box-shadow:inset 0 0 0 4px #a995ff!important}
+.chess-square.hint{box-shadow:inset 0 0 0 4px #72d9ff!important}
+.chess-info{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.chess-info h3{margin:3px 0}
+.hub-canvas{overflow:hidden;background:#101a32}
+.hub-canvas canvas{max-width:100%;height:auto}
+.hub-controls .extra-muted{font-size:11px}
+.extra-btn{border-radius:11px!important}
+@media(max-width:760px){
+ .chat-layout{grid-template-columns:1fr!important;height:auto!important;min-height:0}
+ .chat-users{max-height:145px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chat-users .extra-muted,.chat-users .chat-compose{grid-column:1/-1}
+ .chat-main{min-height:360px}
+ .chess-shell{grid-template-columns:1fr}
+ .chess-board{margin:auto}
+ .chess-info{align-items:stretch}
+ .app-panel .file-row{grid-template-columns:1fr}
+ .app-panel .file-row>*{grid-column:1}
+}
+@media(prefers-reduced-motion:reduce){.app-panel,.extra-app{animation:none}}
+
+
+/* Final Part 2 pass: define the design tokens used by every app surface. */
+:root{
+ --app-accent:var(--purple,#a78bfa);
+ --app-accent-2:var(--blue,#65d5ff);
+ --app-border:var(--line,rgba(185,174,255,.18));
+ --app-border-strong:rgba(169,149,255,.42);
+ --app-surface:rgba(19,23,54,.72);
+ --app-surface-raised:rgba(28,32,70,.88);
+}
+#window-content{min-width:0}
+.app-panel,.extra-app{width:100%;min-width:0}
+.app-panel{color:var(--text,#f4f3ff)}
+.app-panel input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.app-panel textarea,.app-panel select,
+.community-input,.extra-app input:not([type=file]),.extra-app textarea,.extra-app select{
+ max-width:100%;min-width:0;padding:11px 13px;border:1px solid var(--app-border);
+ border-radius:11px;background:rgba(7,10,29,.78);color:var(--text,#f4f3ff);
+ font:inherit;transition:border-color .16s,box-shadow .16s,background .16s
+}
+.app-panel input:focus,.app-panel textarea:focus,.app-panel select:focus,
+.community-input:focus,.extra-app input:focus,.extra-app textarea:focus,.extra-app select:focus{
+ outline:none;border-color:var(--app-border-strong);box-shadow:0 0 0 3px rgba(169,149,255,.12)
+}
+.app-panel textarea,.extra-app textarea{resize:vertical;line-height:1.55}
+.app-panel button,.community-panel button,.extra-app button{transition:filter .16s,transform .16s,border-color .16s,background .16s}
+.app-panel button:focus-visible,.community-panel button:focus-visible,.extra-app button:focus-visible{
+ outline:2px solid var(--app-accent-2);outline-offset:3px
+}
+.app-panel button:disabled,.community-panel button:disabled,.extra-app button:disabled{cursor:not-allowed;opacity:.48}
+.app-panel .primary-button,.community-panel button.primary-button{
+ border:1px solid rgba(207,193,255,.22);border-radius:11px;padding:11px 16px;
+ background:linear-gradient(120deg,#795cf3,#477fd8);color:white;font-weight:700;
+ box-shadow:0 7px 22px rgba(86,67,180,.2)
+}
+.app-panel .primary-button:hover,.community-panel button.primary-button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.app-panel .muted,.extra-app .extra-muted{color:var(--muted,#a6a7c8)}
+.app-panel .file-row,.app-panel .task-row,.app-panel .admin-card,.app-panel .admin-user{
+ min-width:0;border:1px solid var(--app-border);border-radius:14px;
+ background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018))
+}
+.app-panel .file-row:hover,.app-panel .admin-user:hover,.community-card:hover{
+ border-color:var(--app-border-strong);background-color:rgba(169,149,255,.055)
+}
+.app-panel .file-list{display:grid;min-width:0}
+.app-panel img,.app-panel video,.community-panel img{max-width:100%}
+.app-panel .file-preview{display:block;border-radius:13px;background:rgba(0,0,0,.2)}
+.app-panel .notice{padding:11px 13px;border:1px solid rgba(255,190,120,.22);border-radius:11px;background:rgba(255,170,90,.07);color:#ffd5ad}
+.app-panel .account-form{display:grid;gap:11px}
+.app-panel .account-form>*{max-width:100%}
+.community-appframe{min-width:0}
+.community-panel{min-width:0}
+.community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.community-card{min-width:0;overflow:hidden}
+.community-card p,.community-preview,.community-small{overflow-wrap:anywhere}
+.extra-app{overflow-x:hidden}
+.extra-app .extra-head{padding-bottom:13px;border-bottom:1px solid var(--app-border);margin-bottom:15px}
+.extra-app .extra-btn{min-height:38px}
+.extra-app .extra-btn:hover{filter:brightness(1.12)}
+.chat-users,.chat-main,.game-shell,.chess-shell,.hub-shell{border-color:var(--app-border);background:linear-gradient(150deg,rgba(20,25,58,.96),rgba(8,12,31,.97))}
+.chat-log{scrollbar-width:thin;scrollbar-color:rgba(169,149,255,.35) transparent}
+.chat-compose{flex-wrap:wrap}
+.chat-compose input{flex:1 1 150px}
+.chat-image-preview{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.chat-image-thumb{max-width:min(180px,100%);max-height:130px;object-fit:cover;border-radius:10px}
+.update-card{border:1px solid var(--app-border);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+.update-card:hover{border-color:var(--app-border-strong)}
+.game-canvas,.paper-canvas{width:100%;max-width:100%;border:1px solid var(--app-border);border-radius:13px}
+.hub-canvas{width:100%;border:1px solid var(--app-border);border-radius:13px}
+.hub-controls input{max-width:150px}
+.app-panel ::selection,.extra-app ::selection{background:rgba(169,149,255,.35)}
+@media(max-width:650px){
+ .app-panel .account-form{padding:12px}
+ .community-grid{grid-template-columns:1fr}
+ .extra-app{padding:2px}
+ .chat-layout{grid-template-columns:minmax(0,1fr)!important}
+ .chat-users{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chat-compose{align-items:stretch}
+ .chat-compose .extra-btn{flex:0 0 auto}
+ .game-controls,.hub-controls{gap:7px}
+ .hub-controls input{max-width:115px}
+}
