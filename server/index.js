@@ -259,7 +259,7 @@ app.delete("/api/market/installed/:id",auth,async(req,res)=>{try{
  res.json({ok:true});
  }catch(e){console.error("app uninstall",e.message);res.status(500).json({error:"Could not uninstall this app."});}});
 
-app.get("/robots.txt",(_req,res)=>{res.type("text/plain").send("User-agent: *\\nAllow: /\\n\\nSitemap: https://aether-os-y41r.onrender.com/sitemap.xml\\n");});
+app.get("/robots.txt",(_req,res)=>{res.type("text/plain").send("User-agent: *\nAllow: /\n\nSitemap: https://aether-os-y41r.onrender.com/sitemap.xml\n");});
 app.use(express.static(path.resolve(__dirname,".."),{index:"index.html",dotfiles:"deny"}));
 app.get("*",(req,res)=>{if(req.path.startsWith("/api/"))return res.status(404).json({error:"API route not found."});res.sendFile(path.resolve(__dirname,"..","index.html"));});
 async function start(){
