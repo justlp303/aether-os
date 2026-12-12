@@ -42,8 +42,7 @@
      const meta=el("div","");meta.append(el("h3","",app.name),el("p","","by "+app.creator+" · v"+app.version));top.append(meta);
      card.append(top,el("p","",app.description||"No description provided."),el("p","community-small",(app.installs||0)+" installs"));
      const actions=el("div","community-actions");
-     const install=btn(ids.has(app.id)?"Installed":"Install",async()=>{try{await api("/market/apps/"+app.id+"/install",{method:"POST",body:"{}"});addInstalledIcon(app);install.textContent="Installed";install.disabled=true}catch(e){alert(e.message)}});
-     install.disabled=ids.has(app.id);
+     const install=btn(ids.has(app.id)?"Uninstall":"Install",async()=>{try{if(ids.has(app.id)){await api("/market/installed/"+app.id,{method:"DELETE"});ids.delete(app.id);document.querySelector('[data-community-app="'+app.id+'"]')?.remove();install.textContent="Install"}else{await api("/market/apps/"+app.id+"/install",{method:"POST",body:"{}"});ids.add(app.id);addInstalledIcon(app);install.textContent="Uninstall"}}catch(e){alert(e.message)}});
      const open=btn("Open",()=>launchCustomApp(app.id,app.name),"community-btn secondary");
      const download=btn("Download HTML",async()=>{try{const d=await api("/market/apps/"+app.id);const blob=new Blob([d.app.html],{type:"text/html"}),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=app.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert(e.message)}},"community-btn secondary");
      actions.append(install,open,download);
