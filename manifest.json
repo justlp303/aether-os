@@ -1,12 +1,15 @@
 {
   "id": "/",
-  "name": "Aether OS",
-  "short_name": "Aether OS",
-  "description": "Your apps. Your files. Your world.",
+  "name": "Aether OS-41",
+  "short_name": "Aether 41",
+  "description": "Aether OS-41 by Aether Works — your apps, files, and digital world.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "background_color": "#090b20",
   "theme_color": "#090b20",
   "icons": [
