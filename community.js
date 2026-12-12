@@ -64,7 +64,7 @@
     const file=html.files[0];
     if(!name.value.trim()||(!file&&!existing)){st.textContent="Add an app name and choose an HTML file.";return}
     if(file&&(!file.name.toLowerCase().endsWith(".html")||file.size>420000)){st.textContent="Choose an .html file no larger than 420 KB.";return}
-    publishBtn.disabled=true;
+    publishBtn.disabled=true;publishBtn.textContent=existing?"Saving…":"Publishing…";st.textContent="Preparing your HTML app… JavaScript is optional.";
     try{
      let code=file?await file.text():(await api("/market/apps/"+existing.id)).app.html;
      const extraFiles=Array.from(extras.files),cssFiles=extraFiles.filter(f=>f.name.toLowerCase().endsWith(".css")),jsFiles=extraFiles.filter(f=>f.name.toLowerCase().endsWith(".js"));
@@ -75,11 +75,13 @@
      let iconData=existing?.icon_data||"";
      if(icon.files[0]){if(icon.files[0].size>100000)throw Error("App icons must be 100 KB or smaller.");iconData=await readFile(icon.files[0])}
      if(code.length>420000)throw Error("Combined HTML, CSS, and JavaScript must be 420 KB or smaller.");
+     st.textContent="Uploading your app to Aether…";
      const r=await api("/market/apps",{method:"POST",body:JSON.stringify({id:existing?.id,name:name.value,description:desc.value,version:version.value,html:code,iconData})});
+     st.textContent="App saved. Installing it on your desktop…";
      await api("/market/apps/"+r.app.id+"/install",{method:"POST",body:"{}"});addInstalledIcon({id:r.app.id,name:r.app.name,icon_data:iconData});
      st.textContent=existing?"App updated successfully.":"Published and installed! Your Creator badge has been awarded.";
      showBrowse();
-    }catch(e){st.textContent=e.message}finally{publishBtn.disabled=false}
+    }catch(e){st.textContent="Publish failed: "+(e.message||"Unknown error");publishBtn.textContent=existing?"Save update":"Publish app"}finally{publishBtn.disabled=false}
    });
    card.append(publishBtn,btn("Back to apps",showBrowse,"community-btn secondary"));area.append(card);
   }
