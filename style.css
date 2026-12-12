@@ -88,3 +88,21 @@ body{background:radial-gradient(ellipse at 18% 12%,rgba(105,73,190,.22),transpar
   .desktop{height:calc(100vh - 56px);min-height:0;overflow-y:auto}
   .desktop-icons{max-height:52vh;padding-right:7px}
 }
+
+/* Aether News */
+.news-feed{display:grid;gap:15px}
+.news-composer{display:grid;gap:10px;margin:22px 0;padding:18px;border:1px solid rgba(169,149,255,.22);border-radius:16px;background:rgba(255,255,255,.035)}
+.news-composer h3,.news-section-title{margin:0 0 6px}
+.news-composer input,.news-composer select,.news-composer textarea{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#ffffff08;color:var(--text);font:inherit}
+.news-composer textarea{resize:vertical}
+.news-pin{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}
+.news-pin input{width:auto}
+.news-card{position:relative;padding:20px;border:1px solid #ffffff13;border-radius:16px;background:linear-gradient(145deg,rgba(31,35,75,.65),rgba(13,17,39,.8));overflow:hidden}
+.news-card-pinned{border-color:#a995ff66;box-shadow:0 0 28px #8069ff12}
+.news-featured{display:inline-block;margin-bottom:10px;padding:5px 8px;border-radius:6px;background:#8b70ed28;color:#c9baff;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.news-meta{margin-bottom:10px;color:#aaa9cc;font-size:11px}
+.news-card h3{margin:0 0 9px;font-size:21px;letter-spacing:-.4px}
+.news-summary{color:#d4d1f4;font-size:14px;line-height:1.6}
+.news-body{white-space:pre-wrap;overflow-wrap:anywhere;color:#c0c2df;font-size:13px;line-height:1.75}
+.news-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.news-app-icon{display:grid;place-items:center;background:linear-gradient(145deg,#a98cff,#4d8de7);border:1px solid #ffffff26;border-radius:15px;box-shadow:0 8px 24px #7861d944;font-size:23px}
