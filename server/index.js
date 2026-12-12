@@ -20,7 +20,7 @@ app.set("trust proxy",1);
 app.use(helmet({contentSecurityPolicy:{directives:{
   defaultSrc:["'self'"],scriptSrc:["'self'","https://cdn.jsdelivr.net","https://esm.sh"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","blob:","https://res.cloudinary.com"],mediaSrc:["'self'","https://res.cloudinary.com"],frameSrc:["'self'","https://aetherai32.netlify.app"],connectSrc:["'self'","https://api.cloudinary.com","https://esm.sh"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'self'"]
 }}}));
-app.use(express.json({limit:"256kb"}));
+app.use(express.json({limit:"1mb"}));
 app.use(cookieParser());
 const authLimiter=rateLimit({windowMs:15*60*1000,limit:12,standardHeaders:true,legacyHeaders:false,message:{error:"Too many login attempts. Wait a little and try again."}});
 function tokenFor(user){return jwt.sign({sub:user.id,username:user.username},JWT_SECRET,{expiresIn:"7d"});}
@@ -35,7 +35,7 @@ app.post("/api/auth/signup",authLimiter,async(req,res)=>{
   if(!validPassword(password))return res.status(400).json({error:"Use a password 10–72 characters long."});
   const hash=await bcrypt.hash(password,12);
   const {rows}=await pool.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username,created_at",[username,hash]);
-  setSession(res,rows[0]);res.status(201).json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(rows[0].username)}});
+  setSession(res,rows[0]);res.status(201).json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(rows[0].username)}});
  }catch(e){if(e.code==="23505")return res.status(409).json({error:"That username is already taken."});console.error("signup",e.message);res.status(500).json({error:"Account could not be created."});}
 });
 app.post("/api/auth/signin",authLimiter,async(req,res)=>{
@@ -45,7 +45,7 @@ app.post("/api/auth/signin",authLimiter,async(req,res)=>{
   setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(rows[0].username)}});
  }catch(e){console.error("signin",e.message);res.status(500).json({error:"Sign in failed."});}
 });
-app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(req.user.username)}}));
+app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(req.user.username)}}));
 app.post("/api/auth/signout",(_req,res)=>{res.clearCookie("aether_session",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/"});res.json({ok:true});});
 const allowedKeys=new Set(["notes","tasks","settings"]);
 app.get("/api/state/:key",auth,async(req,res)=>{if(!allowedKeys.has(req.params.key))return res.status(400).json({error:"Unknown state key."});try{const q=await pool.query("SELECT data,updated_at FROM app_state WHERE user_id=$1 AND state_key=$2",[req.user.sub,req.params.key]);res.json(q.rows[0]||{data:null});}catch(e){console.error(e.message);res.status(500).json({error:"Could not load saved data."});}});
@@ -65,7 +65,7 @@ app.post("/api/video/posts",auth,async(req,res)=>{try{const assetId=String(req.b
 app.get("/api/video/posts",auth,async(req,res)=>{try{const q=await pool.query("SELECT p.id,p.caption,p.created_at,m.id AS media_id,m.resource_type,m.secure_url,m.format,m.width,m.height,m.duration,m.original_filename,u.username FROM video_posts p JOIN media_assets m ON m.id=p.media_id JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100");res.json({posts:q.rows});}catch(e){console.error("video feed",e.message);res.status(500).json({error:"Could not load Aether Video."});}});
 
 
-const adminOnly=(req,res,next)=>{if(!["justlp303","justlp566"].includes(req.user.username))return res.status(403).json({error:"Admin access only."});next();};
+const adminOnly=(req,res,next)=>{if(!["justlp303","justlp566","land001"].includes(req.user.username))return res.status(403).json({error:"Admin access only."});next();};
 app.get("/api/admin/users",auth,adminOnly,async(_req,res)=>{try{
  const q=await pool.query("SELECT u.id,u.username,u.created_at,(SELECT count(*)::int FROM media_assets m WHERE m.user_id=u.id) AS file_count,(SELECT count(*)::int FROM video_posts p WHERE p.user_id=u.id) AS post_count,(SELECT count(*)::int FROM mail_messages mm WHERE mm.sender_id=u.id OR mm.recipient_id=u.id) AS mail_count FROM users u ORDER BY u.created_at DESC");
  res.json({users:q.rows});
@@ -95,6 +95,105 @@ app.post("/api/chat/:username",auth,async(req,res)=>{try{const body=String(req.b
 /* Lightweight shared plaza presence, refreshed by signed-in clients. */
 app.post("/api/hub/presence",auth,async(req,res)=>{try{const x=Number(req.body.x),z=Number(req.body.z),yaw=Number(req.body.yaw)||0,pitch=Math.max(-1.5,Math.min(1.5,Number(req.body.pitch)||0)),displayName=String(req.body.displayName||"Player").replace(/[<>]/g,"").slice(0,18)||"Player";if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>100||Math.abs(z)>100||!Number.isFinite(yaw))return res.status(400).json({error:"Invalid player position."});await pool.query("INSERT INTO hub_presence(user_id,x,z,display_name,camera_yaw,camera_pitch,updated_at) VALUES($1,$2,$3,$4,$5,$6,now()) ON CONFLICT(user_id) DO UPDATE SET x=EXCLUDED.x,z=EXCLUDED.z,display_name=EXCLUDED.display_name,camera_yaw=EXCLUDED.camera_yaw,camera_pitch=EXCLUDED.camera_pitch,updated_at=now()",[req.user.sub,x,z,displayName,yaw,pitch]);res.json({ok:true});}catch(e){console.error("hub presence",e.message);res.status(500).json({error:"Could not update hub presence."});}});
 app.get("/api/hub/presence",auth,async(req,res)=>{try{await pool.query("DELETE FROM hub_presence WHERE updated_at<now()-interval '30 seconds'");const q=await pool.query("SELECT u.username,h.x,h.z,h.display_name,h.camera_yaw AS yaw,h.camera_pitch AS pitch FROM hub_presence h JOIN users u ON u.id=h.user_id WHERE h.updated_at>now()-interval '15 seconds' ORDER BY h.updated_at DESC LIMIT 40");res.json({you:req.user.username,players:q.rows});}catch(e){console.error("hub list",e.message);res.status(500).json({error:"Could not load hub players."});}});
+
+
+/* Aether community APIs: profiles, privacy, collectible badges, and safe app publishing. */
+const AETHER_ADMINS=new Set(["justlp566","justlp303","land001"]);
+const isAetherAdmin=username=>AETHER_ADMINS.has(String(username||"").toLowerCase());
+async function awardBadge(userId,badgeKey,actorId=null){
+ const q=await pool.query("INSERT INTO user_badges(user_id,badge_key,awarded_by) VALUES($1,$2,$3) ON CONFLICT(user_id,badge_key) DO NOTHING RETURNING id",[userId,badgeKey,actorId]);
+ if(q.rowCount)await pool.query("INSERT INTO badge_audit(target_user_id,actor_user_id,badge_key,action) VALUES($1,$2,$3,'grant')",[userId,actorId,badgeKey]);
+ return !!q.rowCount;
+}
+app.get("/api/community/profile",auth,async(req,res)=>{try{
+ const [profile,badges]=await Promise.all([
+  pool.query("SELECT display_name,bio,avatar_url,banner_url,profile_visibility,online_status_visibility,allow_friend_requests,message_privacy,share_activity,selected_badges FROM user_profiles WHERE user_id=$1",[req.user.sub]),
+  pool.query("SELECT b.badge_key,b.name,b.description,b.icon,b.rarity,ub.awarded_at FROM user_badges ub JOIN badge_catalog b ON b.badge_key=ub.badge_key WHERE ub.user_id=$1 ORDER BY ub.awarded_at",[req.user.sub])
+ ]);
+ if(isAetherAdmin(req.user.username))await awardBadge(req.user.sub,"admin");
+ const own=profile.rows[0]||{};
+ res.json({username:req.user.username,isAdmin:isAetherAdmin(req.user.username),profile:{displayName:own.display_name||req.user.username,bio:own.bio||"",avatarUrl:own.avatar_url||"",bannerUrl:own.banner_url||"",visibility:own.profile_visibility||"public",onlineVisibility:own.online_status_visibility||"friends",allowFriendRequests:own.allow_friend_requests!==false,messagePrivacy:own.message_privacy||"everyone",shareActivity:own.share_activity!==false,selectedBadges:own.selected_badges||[]},badges:badges.rows});
+ }catch(e){console.error("community profile",e.message);res.status(500).json({error:"Could not load your community profile."});}});
+app.put("/api/community/profile",auth,async(req,res)=>{try{
+ const p=req.body||{},displayName=String(p.displayName||req.user.username).replace(/[<>]/g,"").trim().slice(0,32),bio=String(p.bio||"").replace(/[<>]/g,"").slice(0,280);
+ const avatarUrl=String(p.avatarUrl||"").slice(0,140000),bannerUrl=String(p.bannerUrl||"").slice(0,140000);
+ const validImage=v=>!v||/^https:\/\//i.test(v)||/^data:image\/(png|jpeg|webp|gif);base64,/i.test(v);
+ if(!validImage(avatarUrl)||!validImage(bannerUrl))return res.status(400).json({error:"Profile images must be HTTPS image URLs or supported image uploads."});
+ const visibility=["public","friends","private"].includes(p.visibility)?p.visibility:"public",online=["everyone","friends","nobody"].includes(p.onlineVisibility)?p.onlineVisibility:"friends",messages=["everyone","friends","nobody"].includes(p.messagePrivacy)?p.messagePrivacy:"everyone";
+ const selected=Array.isArray(p.selectedBadges)?p.selectedBadges.map(x=>String(x).slice(0,40)).slice(0,8):[];
+ const owned=await pool.query("SELECT badge_key FROM user_badges WHERE user_id=$1 AND badge_key=ANY($2::text[])",[req.user.sub,selected]);
+ const allowed=owned.rows.map(x=>x.badge_key);
+ await pool.query("INSERT INTO user_profiles(user_id,display_name,bio,avatar_url,banner_url,profile_visibility,online_status_visibility,allow_friend_requests,message_privacy,share_activity,selected_badges) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(user_id) DO UPDATE SET display_name=EXCLUDED.display_name,bio=EXCLUDED.bio,avatar_url=EXCLUDED.avatar_url,banner_url=EXCLUDED.banner_url,profile_visibility=EXCLUDED.profile_visibility,online_status_visibility=EXCLUDED.online_status_visibility,allow_friend_requests=EXCLUDED.allow_friend_requests,message_privacy=EXCLUDED.message_privacy,share_activity=EXCLUDED.share_activity,selected_badges=EXCLUDED.selected_badges,updated_at=now()",
+ [req.user.sub,displayName,bio,avatarUrl,bannerUrl,visibility,online,p.allowFriendRequests!==false,messages,p.shareActivity!==false,allowed]);
+ res.json({ok:true});
+ }catch(e){console.error("community profile save",e.message);res.status(500).json({error:"Could not save profile settings."});}});
+app.get("/api/badges/catalog",auth,async(req,res)=>{try{
+ if(isAetherAdmin(req.user.username))await awardBadge(req.user.sub,"admin");
+ const [catalog,owned]=await Promise.all([
+  pool.query("SELECT badge_key,name,description,icon,rarity FROM badge_catalog ORDER BY CASE rarity WHEN 'legendary' THEN 1 WHEN 'epic' THEN 2 WHEN 'rare' THEN 3 ELSE 4 END,name"),
+  pool.query("SELECT badge_key,awarded_at FROM user_badges WHERE user_id=$1",[req.user.sub])
+ ]);
+ res.json({catalog:catalog.rows,earned:owned.rows,isAdmin:isAetherAdmin(req.user.username)});
+ }catch(e){console.error("badge catalog",e.message);res.status(500).json({error:"Could not load badges."});}});
+app.post("/api/admin/badges/grant",auth,adminOnly,async(req,res)=>{try{
+ const username=String(req.body.username||"").trim().toLowerCase(),badgeKey=String(req.body.badgeKey||"").trim();
+ const [u,b]=await Promise.all([pool.query("SELECT id,username FROM users WHERE username=$1",[username]),pool.query("SELECT badge_key FROM badge_catalog WHERE badge_key=$1",[badgeKey])]);
+ if(!u.rows[0])return res.status(404).json({error:"Aether user not found."});
+ if(!b.rows[0])return res.status(404).json({error:"Badge not found."});
+ const granted=await awardBadge(u.rows[0].id,badgeKey,req.user.sub);
+ res.json({ok:true,granted,username,badgeKey});
+ }catch(e){console.error("badge grant",e.message);res.status(500).json({error:"Could not award badge."});}});
+app.delete("/api/admin/badges/:username/:badgeKey",auth,adminOnly,async(req,res)=>{try{
+ const u=await pool.query("SELECT id FROM users WHERE username=$1",[String(req.params.username).toLowerCase()]);
+ if(!u.rows[0])return res.status(404).json({error:"Aether user not found."});
+ const q=await pool.query("DELETE FROM user_badges WHERE user_id=$1 AND badge_key=$2 RETURNING id",[u.rows[0].id,req.params.badgeKey]);
+ if(q.rowCount)await pool.query("INSERT INTO badge_audit(target_user_id,actor_user_id,badge_key,action) VALUES($1,$2,$3,'revoke')",[u.rows[0].id,req.user.sub,req.params.badgeKey]);
+ res.json({ok:true,revoked:!!q.rowCount});
+ }catch(e){console.error("badge revoke",e.message);res.status(500).json({error:"Could not revoke badge."});}});
+app.get("/api/market/apps",auth,async(_req,res)=>{try{
+ const q=await pool.query("SELECT a.id,a.name,a.description,a.version,a.icon_data,a.created_at,a.updated_at,u.username AS creator,(SELECT count(*)::int FROM community_app_installs i WHERE i.app_id=a.id) AS installs FROM community_apps a JOIN users u ON u.id=a.creator_id ORDER BY a.updated_at DESC LIMIT 100");
+ res.json({apps:q.rows});
+ }catch(e){console.error("market list",e.message);res.status(500).json({error:"Could not load the App Market."});}});
+app.post("/api/market/apps",auth,async(req,res)=>{try{
+ const p=req.body||{},name=String(p.name||"").trim().slice(0,48),description=String(p.description||"").trim().slice(0,240),version=String(p.version||"1.0.0").trim().slice(0,24),html=String(p.html||""),icon=String(p.iconData||"").slice(0,140000),id=String(p.id||"");
+ if(!name||!html.trim())return res.status(400).json({error:"Add an app name and an HTML file."});
+ if(html.length>420000)return res.status(413).json({error:"HTML apps must be 420 KB or smaller."});
+ if(icon&&!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(icon))return res.status(400).json({error:"App icons must be uploaded PNG, JPG, WEBP, or GIF images."});
+ let q;
+ if(id){
+  q=await pool.query("UPDATE community_apps SET name=$1,description=$2,version=$3,icon_data=$4,html=$5,updated_at=now() WHERE id=$6 AND creator_id=$7 RETURNING id,name,version",[name,description,version,icon,id,req.user.sub]);
+  if(!q.rows[0])return res.status(404).json({error:"Your app listing was not found."});
+ }else{
+  q=await pool.query("INSERT INTO community_apps(creator_id,name,description,version,icon_data,html) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,name,version",[req.user.sub,name,description,version,icon,html]);
+  await awardBadge(req.user.sub,"creator");
+ }
+ res.status(201).json({app:q.rows[0]});
+ }catch(e){console.error("market publish",e.message);res.status(500).json({error:"Could not publish this app."});}});
+app.get("/api/market/apps/:id",auth,async(req,res)=>{try{
+ const q=await pool.query("SELECT a.id,a.name,a.description,a.version,a.icon_data,a.html,a.creator_id,u.username AS creator FROM community_apps a JOIN users u ON u.id=a.creator_id WHERE a.id=$1",[req.params.id]);
+ if(!q.rows[0])return res.status(404).json({error:"App not found."});
+ res.json({app:q.rows[0]});
+ }catch(e){console.error("market app",e.message);res.status(500).json({error:"Could not load this app."});}});
+app.get("/api/market/apps/:id/view",auth,async(req,res)=>{try{
+ const q=await pool.query("SELECT html FROM community_apps WHERE id=$1",[req.params.id]);
+ if(!q.rows[0])return res.status(404).send("App not found.");
+ res.set("Content-Security-Policy","default-src 'none'; script-src 'unsafe-inline' blob: https://cdn.jsdelivr.net; style-src 'unsafe-inline' https:; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+ res.type("html").send(q.rows[0].html);
+ }catch(e){console.error("market app view",e.message);res.status(500).send("Could not open this app.");}});
+app.post("/api/market/apps/:id/install",auth,async(req,res)=>{try{
+ const exists=await pool.query("SELECT id FROM community_apps WHERE id=$1",[req.params.id]);
+ if(!exists.rows[0])return res.status(404).json({error:"App not found."});
+ await pool.query("INSERT INTO community_app_installs(user_id,app_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[req.user.sub,req.params.id]);
+ res.json({ok:true});
+ }catch(e){console.error("market install",e.message);res.status(500).json({error:"Could not install this app."});}});
+app.get("/api/market/installed",auth,async(req,res)=>{try{
+ const q=await pool.query("SELECT a.id,a.name,a.description,a.version,a.icon_data,u.username AS creator FROM community_app_installs i JOIN community_apps a ON a.id=i.app_id JOIN users u ON u.id=a.creator_id WHERE i.user_id=$1 ORDER BY i.installed_at DESC",[req.user.sub]);
+ res.json({apps:q.rows});
+ }catch(e){console.error("installed apps",e.message);res.status(500).json({error:"Could not load installed apps."});}});
+app.delete("/api/market/installed/:id",auth,async(req,res)=>{try{
+ await pool.query("DELETE FROM community_app_installs WHERE user_id=$1 AND app_id=$2",[req.user.sub,req.params.id]);
+ res.json({ok:true});
+ }catch(e){console.error("app uninstall",e.message);res.status(500).json({error:"Could not uninstall this app."});}});
 
 app.use(express.static(path.resolve(__dirname,".."),{index:"index.html",dotfiles:"deny"}));
 app.get("*",(req,res)=>{if(req.path.startsWith("/api/"))return res.status(404).json({error:"API route not found."});res.sendFile(path.resolve(__dirname,"..","index.html"));});
