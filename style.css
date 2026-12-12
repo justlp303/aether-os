@@ -59,3 +59,32 @@ body{background:radial-gradient(ellipse at 18% 12%,rgba(105,73,190,.22),transpar
 .app-icon.has-image{background:transparent;border:0;box-shadow:none;overflow:visible;padding:0}
 .app-icon-image{display:block;width:100%;height:100%;object-fit:contain;border:0;border-radius:inherit}
 .dock-icon-image{display:block;width:100%;height:100%;object-fit:contain;border-radius:9px}
+
+
+/* Freedom Update 2 — keep the complete app grid reachable on shorter screens and as apps are added. */
+.desktop{
+  height:calc(100vh - 64px);
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.desktop-icons{
+  max-height:min(52vh,440px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(169,149,255,.55) rgba(255,255,255,.035);
+  padding:8px 10px 8px 0;
+  scroll-behavior:smooth;
+}
+.desktop-icons::-webkit-scrollbar{width:8px}
+.desktop-icons::-webkit-scrollbar-track{background:rgba(255,255,255,.035);border-radius:99px}
+.desktop-icons::-webkit-scrollbar-thumb{background:rgba(169,149,255,.48);border:2px solid transparent;background-clip:padding-box;border-radius:99px}
+.desktop-icons::-webkit-scrollbar-thumb:hover{background:rgba(169,149,255,.75);border:2px solid transparent;background-clip:padding-box}
+@media(max-width:650px){
+  .desktop{height:calc(100vh - 56px);min-height:0;overflow-y:auto}
+  .desktop-icons{max-height:52vh;padding-right:7px}
+}
