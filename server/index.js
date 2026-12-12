@@ -46,6 +46,17 @@ app.post("/api/auth/signin",authLimiter,async(req,res)=>{
  }catch(e){console.error("signin",e.message);res.status(500).json({error:"Sign in failed."});}
 });
 app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(req.user.username)}}));
+app.post("/api/auth/change-password",auth,authLimiter,async(req,res)=>{
+ try{
+  const password=req.body.password;
+  if(!validPassword(password))return res.status(400).json({error:"Use a new password 10–72 characters long."});
+  const hash=await bcrypt.hash(password,12);
+  const result=await pool.query("UPDATE users SET password_hash=$1 WHERE id=$2 RETURNING id",[hash,req.user.sub]);
+  if(!result.rows[0])return res.status(404).json({error:"Account not found."});
+  res.json({ok:true});
+ }catch(e){console.error("change password",e.message);res.status(500).json({error:"Password could not be changed."});}
+});
+
 app.post("/api/auth/signout",(_req,res)=>{res.clearCookie("aether_session",{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/"});res.json({ok:true});});
 const allowedKeys=new Set(["notes","tasks","settings"]);
 app.get("/api/state/:key",auth,async(req,res)=>{if(!allowedKeys.has(req.params.key))return res.status(400).json({error:"Unknown state key."});try{const q=await pool.query("SELECT data,updated_at FROM app_state WHERE user_id=$1 AND state_key=$2",[req.user.sub,req.params.key]);res.json(q.rows[0]||{data:null});}catch(e){console.error(e.message);res.status(500).json({error:"Could not load saved data."});}});
