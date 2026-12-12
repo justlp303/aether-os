@@ -84,6 +84,7 @@ const shipped=[
 
 ["First-person and third-person views","Switch camera modes, with smoother mouse look and camera-relative movement."],
 ["Medieval village environment","A village plaza with paths, buildings, market areas, trees, and gathering spots."],
+["Full 3D Zone rebuild","Rebuilds the medieval village from the imported GLB pack, placing the buildings along both sides of the street and distributing every remaining prop into market, garden, and outer-lane lots."],
 ["Village lighting and street polish","Brighter natural daylight, softer shadows, improved building readability, and connected paths on both sides of the main street."],
 ["Aether Chess","Legal moves, check/checkmate, draws, promotion, and fixes for the chess rules library and board sizing."],
 ["Aether Run paper world","A paper-and-ink visual style for the platform adventure."]
@@ -323,46 +324,53 @@ sync();
 try{
 const response=await fetch("/aether-medieval-village-glb-import.zip");if(!response.ok)throw Error("Village archive download failed.");
 const archive=await JSZip.loadAsync(await response.arrayBuffer());
-const entries=Object.values(archive.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith(".glb"));let added=0,buildingCount=0,propCount=0;
+const entries=Object.values(archive.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith(".glb"));
+let added=0,buildingCount=0,propCount=0;
+const buildingSlots=[
+{x:-29,z:-22,rot:Math.PI/2},{x:-29,z:-9,rot:Math.PI/2},{x:-29,z:4,rot:Math.PI/2},{x:-29,z:17,rot:Math.PI/2},{x:-29,z:30,rot:Math.PI/2},
+{x:29,z:-22,rot:-Math.PI/2},{x:29,z:-9,rot:-Math.PI/2},{x:29,z:4,rot:-Math.PI/2},{x:29,z:17,rot:-Math.PI/2},{x:29,z:30,rot:-Math.PI/2}
+];
+// Dedicated prop lots: market square, gardens, and both sides of the outer village lanes.
+const propSlots=[
+[-9,-7],[-6,-9],[-3,-7],[3,-7],[6,-9],[9,-7],[-9,7],[-6,9],[-3,7],[3,7],[6,9],[9,7],
+[-18,-20],[-12,-23],[-5,-24],[5,-24],[12,-23],[18,-20],
+[-18,20],[-12,23],[-5,24],[5,24],[12,23],[18,20],
+[-40,-27],[-40,-18],[-40,-9],[-40,0],[-40,9],[-40,18],[-40,27],
+[40,-27],[40,-18],[40,-9],[40,0],[40,9],[40,18],[40,27],
+[-22,-32],[-11,-34],[0,-35],[11,-34],[22,-32],[-22,32],[-11,34],[0,35],[11,34],[22,32]
+];
 for(let i=0;i<entries.length;i++){
 const file=entries[i],buffer=await file.async("arraybuffer");
 const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
-const model=gltf.scene,bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.16);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.82);if(m&&m.emissive)m.emissive.setRGB(.035,.028,.018)})}});
-const assetName=file.name.toLowerCase();
-const baseName=assetName.split("/").pop().replace(/\.glb$/i,"");
-// Classify by the actual model filename, not its parent folder.
-const buildingCandidate=/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
-const building=buildingCandidate&&buildingCount<10;
-if(building){
-  const special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(baseName);
-  const targetHeight=special?11.5:9.4;
-  model.scale.setScalar(targetHeight/Math.max(.01,size.y));
-  const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
-  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
-  // Real buildings replace the small procedural placeholders and line both sides
-  // of the village's north-south street, facing inward toward the road.
-  const houseSlots=[
-    {x:-28,z:-22,rot:Math.PI/2},{x:-28,z:-9,rot:Math.PI/2},{x:-28,z:4,rot:Math.PI/2},{x:-28,z:17,rot:Math.PI/2},{x:-28,z:30,rot:Math.PI/2},
-    {x:28,z:-22,rot:-Math.PI/2},{x:28,z:-9,rot:-Math.PI/2},{x:28,z:4,rot:-Math.PI/2},{x:28,z:17,rot:-Math.PI/2},{x:28,z:30,rot:-Math.PI/2}
-  ];
-  const slot=houseSlots[buildingCount%houseSlots.length];
-  model.position.x+=slot.x;model.position.z+=slot.z;model.rotation.y=slot.rot;
-  buildingCount++;
+const model=gltf.scene;
+const assetName=file.name.toLowerCase(),baseName=assetName.split("/").pop().replace(/\.glb$/i,"");
+const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
+model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.12);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.88)})}});
+const isBuilding=/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
+if(isBuilding&&buildingCount<buildingSlots.length){
+const slot=buildingSlots[buildingCount],special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(baseName);
+model.scale.setScalar((special?11.5:9.8)/Math.max(.01,size.y));
+const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+model.position.x+=slot.x;model.position.z+=slot.z;model.rotation.y=slot.rot;
+buildingCount++;
 }else{
-  model.scale.setScalar(2.1/Math.max(.01,size.y));
-  const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
-  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
-  // Keep smaller props around the outer village lots rather than scattering
-  // them through the street or on top of the houses.
-  const propSlots=[];for(let row=0;row<8;row++)for(const px of [-46,-40,-34,34,40,46])propSlots.push([px,-28+row*8]);
-  const p=propSlots[propCount%propSlots.length];
-  model.position.x+=p[0];model.position.z+=p[1];model.rotation.y=(propCount%4)*Math.PI/2;
-  propCount++;
+const foliage=/tree|bush|plant|flower|shrub/i.test(baseName);
+const largeProp=/cart|wagon|fountain|well|statue|fence|gate|bridge|windmill/i.test(baseName);
+const targetHeight=foliage?3.6:largeProp?3.1:2.25;
+model.scale.setScalar(targetHeight/Math.max(.01,size.y));
+const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
+model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+const slot=propSlots[propCount%propSlots.length];
+model.position.x+=slot[0];model.position.z+=slot[1];
+model.rotation.y=(propCount%4)*Math.PI/2;
+propCount++;
 }
 scene.add(model);added++;
 }
-status.textContent="Village ready · "+added+" imported GLB models · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
+// Imported architecture replaces the procedural placeholder houses so the zone reads as one coherent GLB-built village.
+if(buildingCount)for(const placeholder of villageHouseGroups)placeholder.visible=false;
+status.textContent="3D Zone rebuilt · "+added+" / "+entries.length+" GLB assets placed · "+buildingCount+" buildings · "+propCount+" props · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
 }catch(e){console.warn("Village pack load failed",e);status.textContent="Village loaded · model pack issue: "+e.message}
 })();
 function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);x+=moveX*speed;z+=moveZ*speed;x=Math.max(-48,Math.min(48,x));z=Math.max(-48,Math.min(48,z));me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}setAvatarState(me,emote&&t<emoteUntil?emote:(crouching?"crouch":(forward||side?"walk":"idle")));
