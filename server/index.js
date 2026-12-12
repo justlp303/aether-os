@@ -42,7 +42,7 @@ app.post("/api/auth/signin",authLimiter,async(req,res)=>{
  try{const username=String(req.body.username||"").trim().toLowerCase(),password=req.body.password||"";
   const {rows}=await pool.query("SELECT id,username,password_hash FROM users WHERE username=$1",[username]);
   if(!rows[0]||!(await bcrypt.compare(password,rows[0].password_hash)))return res.status(401).json({error:"Username or password is incorrect."});
-  setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566"].includes(rows[0].username)}});
+  setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(rows[0].username)}});
  }catch(e){console.error("signin",e.message);res.status(500).json({error:"Sign in failed."});}
 });
 app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(req.user.username)}}));
