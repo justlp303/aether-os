@@ -170,3 +170,20 @@ CREATE TABLE IF NOT EXISTS community_app_installs (
  installed_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(user_id,app_id)
 );
+
+-- Official Aether News announcements.
+CREATE TABLE IF NOT EXISTS news_posts (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ title varchar(120) NOT NULL,
+ category varchar(32) NOT NULL DEFAULT 'Announcement',
+ summary varchar(240) NOT NULL DEFAULT '',
+ body text NOT NULL CHECK(char_length(body)<=5000),
+ author_name varchar(32) NOT NULL DEFAULT 'Aether Works',
+ created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+ pinned boolean NOT NULL DEFAULT false,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS news_posts_feed ON news_posts(pinned DESC,created_at DESC);
+INSERT INTO news_posts(title,category,summary,body,author_name,pinned)
+SELECT 'AETHER OS: BEYOND THE BROWSER','Announcement','A new chapter for Aether is on the horizon.','Aether OS is growing beyond what it is today. We are working toward a standalone operating system experience: a new era of apps, features, customization, and possibilities. This is just the beginning.\n\nThe next era is coming.','Aether Works',true
+WHERE NOT EXISTS (SELECT 1 FROM news_posts WHERE title='AETHER OS: BEYOND THE BROWSER');
