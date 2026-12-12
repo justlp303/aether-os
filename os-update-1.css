@@ -1,0 +1,35 @@
+/* Aether OS Update 1 — installed-app desktop only */
+body.aether-installed-os{overflow:hidden}
+body.aether-installed-os .desktop{height:calc(100vh - 64px);min-height:0;max-width:none;padding:18px clamp(12px,2vw,28px) 92px;overflow:hidden}
+body.aether-installed-os .desktop>.welcome,
+body.aether-installed-os .desktop>.desktop-icons{display:none!important}
+#aether-os-update1{height:100%;min-height:0;display:grid;grid-template-columns:minmax(180px,.78fr) minmax(360px,2.15fr) minmax(190px,.82fr);gap:14px}
+.a1-panel{min-width:0;min-height:0;border:1px solid rgba(190,180,255,.17);border-radius:22px;background:linear-gradient(155deg,rgba(26,30,68,.78),rgba(9,13,34,.83));box-shadow:0 18px 55px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(24px);overflow:hidden}
+.a1-side{display:flex;flex-direction:column;padding:17px 14px;gap:13px}
+.a1-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 3px 11px;border-bottom:1px solid rgba(255,255,255,.09)}
+.a1-heading h2{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0;color:#dcd5ff}
+.a1-kicker{font-size:9px;letter-spacing:1.2px;color:#8f91bb}
+.a1-shortcuts{display:grid;gap:8px;overflow:auto;min-height:0;padding-right:2px}
+.a1-shortcut{display:flex;align-items:center;gap:11px;width:100%;min-height:57px;padding:9px 10px;text-align:left;border:1px solid rgba(255,255,255,.075);border-radius:14px;background:rgba(255,255,255,.035);color:#eeeaff;transition:transform .16s,border-color .16s,background .16s}
+.a1-shortcut:hover{transform:translateY(-1px);border-color:rgba(169,149,255,.42);background:rgba(169,149,255,.09)}
+.a1-shortcut-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,rgba(157,119,255,.3),rgba(76,153,232,.19));font-size:17px;box-shadow:inset 0 1px rgba(255,255,255,.12)}
+.a1-shortcut-copy{display:grid;gap:3px;min-width:0}
+.a1-shortcut-copy strong{font-size:11px;font-weight:650}
+.a1-shortcut-copy small{font-size:9px;color:#a6a8ca}
+.a1-side-note{margin-top:auto;padding:11px;border:1px solid rgba(255,255,255,.07);border-radius:13px;color:#999cbe;font-size:10px;line-height:1.5;background:rgba(255,255,255,.025)}
+.a1-ai-panel{display:flex;flex-direction:column;padding:12px;gap:10px;border-color:rgba(174,151,255,.28);box-shadow:0 20px 70px rgba(67,48,150,.19),0 0 36px rgba(121,94,255,.09),inset 0 1px rgba(255,255,255,.07)}
+.a1-ai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 7px 9px}
+.a1-ai-brand{display:flex;align-items:center;gap:10px}
+.a1-ai-orb{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#9c7cff,#4a9eea);box-shadow:0 0 22px rgba(139,111,255,.38);font-size:17px}
+.a1-ai-brand strong{display:block;font-size:13px;letter-spacing:.3px}
+.a1-ai-brand small{display:block;margin-top:3px;color:#a5a7c9;font-size:9px}
+.a1-live{padding:5px 8px;border-radius:99px;border:1px solid rgba(106,232,185,.2);color:#91e9c5;background:rgba(67,203,151,.07);font-size:9px;letter-spacing:.8px}
+.a1-ai-frame-wrap{flex:1;min-height:0;overflow:hidden;border:1px solid rgba(185,174,255,.16);border-radius:16px;background:#0a0d20}
+.a1-ai-frame{display:block;width:100%;height:100%;border:0;background:#0a0d20}
+.a1-files-summary{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(255,255,255,.025);color:#b9bbd8;font-size:10px;line-height:1.45}
+.a1-files-summary span:first-child{font-size:18px}
+body.aether-installed-os .window{z-index:15;top:50%;left:50%;transform:translate(-50%,-50%);width:min(980px,calc(100vw - 36px));height:min(700px,calc(100vh - 145px))}
+body.aether-installed-os .dock{z-index:25}
+@media(max-width:900px){#aether-os-update1{grid-template-columns:minmax(145px,.72fr) minmax(300px,1.6fr) minmax(155px,.75fr);gap:9px}.a1-side{padding:12px 9px}.a1-shortcut{gap:8px;padding:8px}.a1-shortcut-icon{width:31px;height:31px;flex-basis:31px}}
+@media(max-width:680px){body.aether-installed-os .desktop{height:calc(100vh - 56px);padding:10px 10px 76px;overflow:auto}#aether-os-update1{height:auto;min-height:100%;grid-template-columns:1fr;grid-template-areas:"ai" "games" "files";grid-template-rows:minmax(440px,58vh) auto auto}.a1-ai-panel{grid-area:ai}.a1-games{grid-area:games}.a1-files{grid-area:files}.a1-side{padding:13px}.a1-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.a1-side-note{display:none}.a1-ai-frame-wrap{min-height:350px}body.aether-installed-os .window{width:calc(100vw - 16px);height:calc(100vh - 105px)}}
+@media(prefers-reduced-motion:reduce){.a1-shortcut{transition:none}}
