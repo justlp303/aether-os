@@ -29,16 +29,61 @@
  loadInstalled();refreshAccountChip();
  async function renderMarket(){
   const p=panel("Aether App Market","Discover community-made apps, publish your own HTML apps, and install them on your Aether desktop.");
-  const tabs=el("div","community-actions"),browse=btn("Discover apps",()=>{showBrowse()}, "community-btn"),publish=btn("Publish an app",()=>{showPublish()}, "community-btn secondary");tabs.append(browse,publish);p.append(tabs);
+  const tabs=el("div","community-actions"),browse=btn("Discover apps",()=>showBrowse(),"community-btn"),publish=btn("Publish an app",()=>showPublish(),"community-btn secondary");tabs.append(browse,publish);p.append(tabs);
   const area=el("div","community-grid");area.style.marginTop="14px";p.append(area);
-  async function showBrowse(){area.replaceChildren(note("Loading community apps…"));try{const [r,installed]=await Promise.all([api("/market/apps"),api("/market/installed")]);const ids=new Set(installed.apps.map(a=>a.id));area.replaceChildren();if(!r.apps.length){area.append(el("div","community-empty","No community apps yet. Be the first creator!"));return}
-   r.apps.forEach(app=>{const card=el("article","community-card"),top=el("div","community-preview");if(app.icon_data){const im=el("img","community-icon");im.src=app.icon_data;im.alt=app.name;top.append(im)}else top.append(el("div","community-icon","⬡"));const meta=el("div","");meta.append(el("h3","",app.name),el("p","", "by "+app.creator+" · v"+app.version));top.append(meta);card.append(top,el("p","",app.description||"No description provided."),el("p","community-small",(app.installs||0)+" installs"));
-    const actions=el("div","community-actions");const install=btn(ids.has(app.id)?"Installed":"Install",async()=>{try{await api("/market/apps/"+app.id+"/install",{method:"POST",body:"{}"});addInstalledIcon(app);install.textContent="Installed";install.disabled=true}catch(e){alert(e.message)}}, "community-btn");install.disabled=ids.has(app.id);const open=btn("Open",()=>launchCustomApp(app.id,app.name),"community-btn secondary");const download=btn("Download HTML",async()=>{try{const d=await api("/market/apps/"+app.id);const blob=new Blob([d.app.html],{type:"text/html"}),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=app.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert(e.message)}},"community-btn secondary");actions.append(install,open,download);card.append(actions);area.append(card)});
-  }catch(e){area.replaceChildren(note(e.message+" — sign in to use the App Market."))}}
-  function showPublish(){area.replaceChildren();const card=el("article","community-card");card.append(el("h3","","Publish a community app"),note("Upload one standalone .html file. Include its CSS and JavaScript inside the HTML for the first version. Apps run in an isolated frame and cannot access Aether account storage."));
-   const name=input("App name",existing?.name||""),desc=el("textarea","community-input");desc.placeholder="What does your app do?";desc.value=existing?.description||"";const version=input("Version",existing?.version||"1.0.0"),html=el("input","community-input");html.type="file";html.accept=".html,text/html";const extras=el("input","community-input");extras.type="file";extras.multiple=true;extras.accept=".css,.js,text/css,text/javascript,application/javascript";const icon=el("input","community-input");icon.type="file";icon.accept="image/png,image/jpeg,image/webp,image/gif";const st=status(card,"Choose your HTML file and publish.");
+  async function showBrowse(){
+   area.replaceChildren(note("Loading community apps…"));
+   try{
+    const [r,installed]=await Promise.all([api("/market/apps"),api("/market/installed")]);const ids=new Set(installed.apps.map(a=>a.id));area.replaceChildren();
+    if(!r.apps.length){area.append(el("div","community-empty","No community apps yet. Be the first creator!"));return}
+    r.apps.forEach(app=>{
+     const card=el("article","community-card"),top=el("div","community-preview");
+     if(app.icon_data){const im=el("img","community-icon");im.src=app.icon_data;im.alt=app.name;top.append(im)}else top.append(el("div","community-icon","⬡"));
+     const meta=el("div","");meta.append(el("h3","",app.name),el("p","","by "+app.creator+" · v"+app.version));top.append(meta);
+     card.append(top,el("p","",app.description||"No description provided."),el("p","community-small",(app.installs||0)+" installs"));
+     const actions=el("div","community-actions");
+     const install=btn(ids.has(app.id)?"Installed":"Install",async()=>{try{await api("/market/apps/"+app.id+"/install",{method:"POST",body:"{}"});addInstalledIcon(app);install.textContent="Installed";install.disabled=true}catch(e){alert(e.message)}});
+     install.disabled=ids.has(app.id);
+     const open=btn("Open",()=>launchCustomApp(app.id,app.name),"community-btn secondary");
+     const download=btn("Download HTML",async()=>{try{const d=await api("/market/apps/"+app.id);const blob=new Blob([d.app.html],{type:"text/html"}),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=app.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert(e.message)}},"community-btn secondary");
+     actions.append(install,open,download);
+     if(app.mine){const edit=btn("Edit / update",()=>{api("/market/apps/"+app.id).then(d=>showPublish(d.app)).catch(e=>alert(e.message))},"community-btn secondary");actions.append(edit)}
+     card.append(actions);area.append(card);
+    });
+   }catch(e){area.replaceChildren(note(e.message+" — sign in to use the App Market."))}
+  }
+  function showPublish(existing=null){
+   area.replaceChildren();const card=el("article","community-card");
+   card.append(el("h3","",existing?"Update your community app":"Publish a community app"),note("Upload an HTML file and optional CSS/JavaScript files. Aether combines them into a standalone HTML app."));
+   const name=input("App name",existing?.name||""),desc=el("textarea","community-input");desc.placeholder="What does your app do?";desc.value=existing?.description||"";
+   const version=input("Version",existing?.version||"1.0.0"),html=el("input","community-input");html.type="file";html.accept=".html,text/html";
+   const extras=el("input","community-input");extras.type="file";extras.multiple=true;extras.accept=".css,.js,text/css,text/javascript,application/javascript";
+   const icon=el("input","community-input");icon.type="file";icon.accept="image/png,image/jpeg,image/webp,image/gif";
+   const st=status(card,existing?"Choose replacement files if you want to change them, then save the update.":"Choose your HTML file and publish.");
    card.append(field("App name",name),field("Description",desc),field("Version",version),field("HTML app file",html),field("Optional CSS / JavaScript files",extras),field("App icon (optional)",icon));
-   const publishBtn=btn("Publish app",async()=>{const file=html.files[0];if(!name.value.trim()||(!file&&!existing)){st.textContent="Add an app name and choose an HTML file.";return}if(file&&(!file.name.toLowerCase().endsWith(".html")||file.size>420000)){st.textContent="Choose an .html file no larger than 420 KB.";return}publishBtn.disabled=true;try{let code=file?await file.text():(await api("/market/apps/"+existing.id)).app.html;const cssFiles=Array.from(extras.files).filter(f=>f.name.toLowerCase().endsWith(".css"));const jsFiles=Array.from(extras.files).filter(f=>f.name.toLowerCase().endsWith(".js"));const styles=(await Promise.all(cssFiles.map(f=>f.text()))).map(t=>"<style>\\n"+t+"\\n</style>").join("\\n");if(styles)code=code.match(/<\\/head>/i)?code.replace(/<\\/head>/i,styles+"</head>"):styles+code;const scripts=(await Promise.all(jsFiles.map(f=>f.text()))).map(t=>"<script>\\n"+t.replace(/<\\/script/gi,"<\\\\/script")+"\\n</script>").join("\\n");if(scripts)code=code.match(/<\\/body>/i)?code.replace(/<\\/body>/i,scripts+"</body>"):code+scripts;let iconData=existing?.icon_data||"";if(icon.files[0]){if(icon.files[0].size>100000)throw Error("App icons must be 100 KB or smaller.");iconData=await readFile(icon.files[0])}const r=await api("/market/apps",{method:"POST",body:JSON.stringify({id:existing?.id,name:name.value,description:desc.value,version:version.value,html:code,iconData})});await api("/market/apps/"+r.app.id+"/install",{method:"POST",body:"{}"});addInstalledIcon({id:r.app.id,name:r.app.name,icon_data:iconData});st.textContent="Published and installed! Your Creator badge has been awarded.";showBrowse()}catch(e){st.textContent=e.message}finally{publishBtn.disabled=false}}, "community-btn");card.append(publishBtn);if(app.mine){const edit=btn("Edit / update",()=>{api("/market/apps/"+app.id).then(d=>showPublish(d.app)).catch(e=>alert(e.message))},"community-btn secondary");actions.append(edit)}area.append(card)});
+   const publishBtn=btn(existing?"Save update":"Publish app",async()=>{
+    const file=html.files[0];
+    if(!name.value.trim()||(!file&&!existing)){st.textContent="Add an app name and choose an HTML file.";return}
+    if(file&&(!file.name.toLowerCase().endsWith(".html")||file.size>420000)){st.textContent="Choose an .html file no larger than 420 KB.";return}
+    publishBtn.disabled=true;
+    try{
+     let code=file?await file.text():(await api("/market/apps/"+existing.id)).app.html;
+     const extraFiles=Array.from(extras.files),cssFiles=extraFiles.filter(f=>f.name.toLowerCase().endsWith(".css")),jsFiles=extraFiles.filter(f=>f.name.toLowerCase().endsWith(".js"));
+     const styles=(await Promise.all(cssFiles.map(f=>f.text()))).map(t=>"<style>\n"+t+"\n</style>").join("\n");
+     if(styles)code=/<\/head>/i.test(code)?code.replace(/<\/head>/i,styles+"</head>"):styles+code;
+     const scripts=(await Promise.all(jsFiles.map(f=>f.text()))).map(t=>"<script>\n"+t.replace(/<\/script/gi,"<\\/script")+"\n</script>").join("\n");
+     if(scripts)code=/<\/body>/i.test(code)?code.replace(/<\/body>/i,scripts+"</body>"):code+scripts;
+     let iconData=existing?.icon_data||"";
+     if(icon.files[0]){if(icon.files[0].size>100000)throw Error("App icons must be 100 KB or smaller.");iconData=await readFile(icon.files[0])}
+     if(code.length>420000)throw Error("Combined HTML, CSS, and JavaScript must be 420 KB or smaller.");
+     const r=await api("/market/apps",{method:"POST",body:JSON.stringify({id:existing?.id,name:name.value,description:desc.value,version:version.value,html:code,iconData})});
+     await api("/market/apps/"+r.app.id+"/install",{method:"POST",body:"{}"});addInstalledIcon({id:r.app.id,name:r.app.name,icon_data:iconData});
+     st.textContent=existing?"App updated successfully.":"Published and installed! Your Creator badge has been awarded.";
+     showBrowse();
+    }catch(e){st.textContent=e.message}finally{publishBtn.disabled=false}
+   });
+   card.append(publishBtn,btn("Back to apps",showBrowse,"community-btn secondary"));area.append(card);
+  }
   showBrowse();
  }
  async function getProfile(){return api("/community/profile")}
