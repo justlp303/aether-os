@@ -1,4 +1,4 @@
-const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account",admin:"Aether Admin"};
+const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account",admin:"Aether Admin",news:"Aether News"};
 const win=document.querySelector("#app-window"),winTitle=document.querySelector("#window-name"),content=document.querySelector("#window-content");let current=null,aetherUser=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function setAppIcon(icon,filename){icon.classList.add("has-image");const image=el("img","app-icon-image");image.src=filename;image.alt="";icon.replaceChildren(image);return icon;}
@@ -15,6 +15,7 @@ function openApp(id){if(!appInfo[id])return;current=id;winTitle.textContent=appI
  else if(id==="system")renderSystem();
  else if(id==="account")renderAccount();
  else if(id==="admin")renderAdmin();
+ else if(id==="news")renderNews();
  else if(id==="mail"){renderMail()}else if(id==="video"){renderVideo()}
 }
 function closeApp(){win.hidden=true;content.replaceChildren();current=null}
@@ -117,6 +118,33 @@ function renderAccount(){
 
 function renderMail(){const p=panel("Aether Mail","Internal messages between Aether OS accounts. Your address is username.aether.mail.");const form=el("form","account-form"),to=el("input"),subject=el("input"),body=el("textarea"),send=el("button","primary-button","Send Aether Mail"),status=el("p","muted","");to.placeholder="Recipient username or username.aether.mail";to.required=true;subject.placeholder="Subject";body.placeholder="Write your message…";body.required=true;body.rows=5;send.type="submit";form.append(to,subject,body,send);const messages=el("div","file-list");async function refresh(){messages.replaceChildren();try{const result=await AetherAPI.mailbox();if(!result.messages.length){messages.append(el("p","muted","Your inbox is empty."));return}result.messages.forEach(m=>{const card=el("article","file-row"),title=el("strong","",m.subject||"(No subject)"),who=el("span","muted",(m.sender===m.recipient?"From ":"From ")+m.sender+" • to "+m.recipient),text=el("p","",m.body),date=el("span","muted",new Date(m.created_at).toLocaleString());card.append(title,who,text,date);messages.append(card)})}catch(e){messages.append(el("p","notice",e.message+" — sign in from the Account app first."))}}form.onsubmit=async e=>{e.preventDefault();send.disabled=true;try{await AetherAPI.sendMail(to.value,subject.value,body.value);status.textContent="Message sent.";body.value="";refresh()}catch(e){status.textContent=e.message}finally{send.disabled=false}};p.append(form,status,el("h3","","Mailbox"),messages);content.append(p);refresh()}
 function renderVideo(){const p=panel("Aether Video","Share videos and images with your Aether community. Uploads are stored in your cloud library.");const form=el("form","account-form"),file=el("input"),caption=el("textarea"),submit=el("button","primary-button","Upload & Publish"),status=el("p","muted","Sign in to publish posts.");file.type="file";file.accept="image/*,video/*";file.required=true;caption.placeholder="Write a caption…";caption.rows=3;submit.type="submit";form.append(file,caption,submit);const feed=el("div","file-list");form.onsubmit=async e=>{e.preventDefault();const chosen=file.files[0];if(!chosen)return;submit.disabled=true;try{const type=chosen.type.startsWith("image/")?"image":chosen.type.startsWith("video/")?"video":null;if(!type)throw Error("Choose an image or video.");const asset=await cloudUpload(chosen,type,n=>status.textContent="Uploading… "+n+"%");await AetherAPI.publishPost(asset.id,caption.value);caption.value="";file.value="";status.textContent="Published to Aether Video.";await refresh()}catch(err){status.textContent=err.message}finally{submit.disabled=false}};async function refresh(){feed.replaceChildren();try{const result=await AetherAPI.posts();if(!result.posts.length){feed.append(el("p","muted","No posts yet. Upload an image or video to start the feed."));return}result.posts.forEach(post=>{const card=el("article","file-row"),head=el("strong","",post.username+" • "+new Date(post.created_at).toLocaleString()),media=post.resource_type==="image"?el("img","file-preview"):el("video","file-preview");media.src=post.secure_url;if(media.tagName==="VIDEO")media.controls=true;card.append(head,media,el("p","",post.caption||""));feed.append(card)})}catch(e){feed.append(el("p","notice",e.message+" — sign in from the Account app first."))}}p.append(form,status,el("h3","","Community feed"),feed);content.append(p);refresh()}
+
+
+function renderNews(){
+ const p=panel("Aether News","Official announcements, release notes, and updates from Aether Works.");
+ const feed=el("div","news-feed"),status=el("p","muted","Loading announcements…");
+ p.append(status);
+ if(aetherUser?.isAdmin){
+  const composer=el("section","news-composer"),heading=el("h3","","Publish an announcement");
+  const title=el("input"),category=el("select"),summary=el("input"),body=el("textarea"),pinLabel=el("label","news-pin"),pin=el("input"),publish=el("button","primary-button","Publish to Aether News"),composerStatus=el("p","muted","");
+  title.placeholder="Announcement title";title.maxLength=120;title.required=true;
+  [["Announcement","Announcement"],["Release","Release notes"],["Maintenance","Maintenance"],["Community","Community"]].forEach(([v,t])=>{const o=el("option","",t);o.value=v;category.append(o)});
+  summary.placeholder="Short summary";summary.maxLength=240;
+  body.placeholder="Write the full announcement…";body.rows=5;body.maxLength=5000;body.required=true;
+  pin.type="checkbox";pinLabel.append(pin,document.createTextNode(" Pin this announcement"));
+  publish.type="button";
+  publish.onclick=async()=>{if(!title.value.trim()||!body.value.trim()){composerStatus.textContent="Add a title and announcement text.";return}publish.disabled=true;composerStatus.textContent="Publishing…";try{await AetherAPI.publishNews({title:title.value,category:category.value,summary:summary.value,body:body.value,pinned:pin.checked});title.value="";summary.value="";body.value="";pin.checked=false;composerStatus.textContent="Announcement published.";await refresh()}catch(e){composerStatus.textContent=e.message}finally{publish.disabled=false}};
+  composer.append(heading,title,category,summary,body,pinLabel,publish,composerStatus);p.append(composer);
+ }
+ p.append(el("h3","news-section-title","Latest from Aether Works"),feed);content.append(p);
+ async function refresh(){feed.replaceChildren();try{const result=await AetherAPI.news();status.textContent=result.posts.length+" announcement(s)";if(!result.posts.length){feed.append(el("p","muted","No announcements yet."));return}
+ result.posts.forEach(post=>{const card=el("article",post.pinned?"news-card news-card-pinned":"news-card"),meta=el("div","news-meta",(post.category||"Announcement")+" · "+new Date(post.created_at).toLocaleDateString()+" · "+(post.author_name||"Aether Works")),title=el("h3","",post.title),summary=el("p","news-summary",post.summary||""),body=el("p","news-body",post.body),actions=el("div","news-actions"),copy=el("button","small-button","Copy announcement");
+ if(post.pinned)card.append(el("span","news-featured","FEATURED"));
+ copy.onclick=()=>{const text=post.title+"\n\n"+(post.summary?post.summary+"\n\n":"")+post.body+"\n\n— "+(post.author_name||"Aether Works");if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{copy.textContent="Copied!"}).catch(()=>{copy.textContent="Copy unavailable"})}else{copy.textContent="Copy unavailable"}};
+ actions.append(copy);card.append(meta,title);if(post.summary)card.append(summary);card.append(body,actions);feed.append(card)});
+ }catch(e){status.textContent=e.message;feed.append(el("p","notice","Sign in to view Aether News. "+e.message))}}
+ refresh();
+}
 
 // Restore the existing HttpOnly server session on every page load; never store passwords or tokens in browser storage.
 (async function restoreAetherSession(){try{const result=await AetherAPI.me();aetherUser=result.user;if(accountButton)accountButton.textContent=result.user.username;if(result.user.isAdmin)ensureAdminIcon();window.showAetherUpdates?.()}catch{aetherUser=null;if(accountButton)accountButton.textContent="Account"}})();
