@@ -131,7 +131,8 @@ INSERT INTO badge_catalog(badge_key,name,description,icon,rarity) VALUES
  ('creator','Creator','Published an app in the Aether App Market.','✧','rare'),
  ('explorer','Explorer','Visited the Aether 3D Hub.','◇','standard'),
  ('early_supporter','Early Supporter','A member of Aether during its early days.','★','rare'),
- ('community_star','Community Star','Recognized for helping the Aether community.','✺','epic')
+ ('community_star','Community Star','Recognized for helping the Aether community.','✺','epic'),
+ ('bug_hunter','QA Elite — Bug Hunter','For finding bugs, reporting glitches, and helping make Aether OS better.','🔍','epic')
 ON CONFLICT(badge_key) DO UPDATE SET name=EXCLUDED.name,description=EXCLUDED.description,icon=EXCLUDED.icon,rarity=EXCLUDED.rarity;
 CREATE TABLE IF NOT EXISTS user_badges (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
