@@ -61,3 +61,11 @@ body.aether-installed-os .window.a1-tile-center{left:50%;top:50%;transform:trans
 .a1-window-tools{display:flex;align-items:center;gap:5px;margin-left:auto;margin-right:9px}
 .a1-window-tools button{height:24px;min-width:26px;padding:0 7px;border:1px solid #ffffff17;border-radius:7px;background:#ffffff08;color:#d0caff;font-size:10px}
 @media(max-width:680px){body.aether-installed-os .topbar{padding:0 9px}.a1-top-tools{gap:3px;margin-right:5px}.a1-workspace{min-width:23px}.a1-top-action{padding:0 6px;font-size:9px}body.aether-installed-os .dock{height:56px;min-width:0;padding:0 9px;gap:5px}body.aether-installed-os .dock button{width:34px;height:34px}.a1-launcher-results{grid-template-columns:1fr}body.aether-installed-os .window.a1-tile-left,body.aether-installed-os .window.a1-tile-right,body.aether-installed-os .window.a1-tile-full{left:8px;top:58px;width:calc(100% - 16px);height:calc(100% - 125px)}}
+
+/* Appearance choice inside Settings */
+.appearance-settings{padding:16px;border:1px solid var(--app-border);border-radius:15px;background:rgba(255,255,255,.025);margin-bottom:14px}
+.appearance-settings h3{margin:0 0 7px}
+.appearance-settings>p{line-height:1.55}
+.appearance-settings .setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0}
+.appearance-settings select{width:min(100%,390px);min-height:42px}
+.appearance-settings select:disabled{opacity:.55;cursor:not-allowed}
