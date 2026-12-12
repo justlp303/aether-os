@@ -331,6 +331,7 @@ const houseSlots=[
 const serviceSlots=[
 {match:/inn|tavern/,x:-7,z:-17,rot:Math.PI},
 {match:/blacksmith|smithy|smith/,x:7,z:17,rot:0},
+{match:/log.?cut|lumber|saw.?bench/,x:0,z:16,rot:0},
 {match:/mill|sawmill/,x:-22,z:17,rot:0},
 {match:/bell.?tower|tower/,x:0,z:22,rot:0},
 {match:/stable/,x:22,z:17,rot:0},
@@ -346,7 +347,7 @@ const propSlots=[
 [-38,-36],[-38,36],[38,-36],[38,36],
 [-33,-4],[-33,8],[33,-4],[33,8]
 ];
-const importedBuildings=[],importedProps=[];
+const importedBuildings=[],importedProps=[],buildingColliders=[];
 for(const file of entries){
 const buffer=await file.async("arraybuffer");
 const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
@@ -370,7 +371,7 @@ if(m.emissive){m.emissive.copy(base);m.emissiveIntensity=.48;}
 m.needsUpdate=true;
 });
 });
-const isBuilding=/sawmill|inn|house|cottage|stable|blacksmith|smithy|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
+const isBuilding=/log.?cut|lumber|saw.?bench|sawmill|inn|house|cottage|stable|blacksmith|smithy|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
 if(isBuilding)importedBuildings.push({model,baseName,size});
 else importedProps.push({model,baseName,size});
 }
@@ -391,7 +392,10 @@ model.scale.setScalar(targetHeight/Math.max(.01,size.y));
 const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
 model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
 model.position.x+=slot.x;model.position.z+=slot.z;model.rotation.y=slot.rot;
-scene.add(model);buildingCount++;added++;
+scene.add(model);
+const solidBounds=new T.Box3().setFromObject(model);
+buildingColliders.push({minX:solidBounds.min.x-.45,maxX:solidBounds.max.x+.45,minZ:solidBounds.min.z-.45,maxZ:solidBounds.max.z+.45});
+buildingCount++;added++;
 }
 for(let i=0;i<importedProps.length;i++){
 const asset=importedProps[i],{model,baseName,size}=asset;
@@ -412,7 +416,12 @@ if(buildingCount)for(const placeholder of villageHouseGroups)placeholder.visible
 status.textContent="3D Zone rebuilt · "+added+" / "+entries.length+" GLB assets placed · "+buildingCount+" buildings ("+houseCount+" houses) · "+propCount+" props · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
 }catch(e){console.warn("Village pack load failed",e);status.textContent="Village loaded · model pack issue: "+e.message}
 })();
-function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);x+=moveX*speed;z+=moveZ*speed;x=Math.max(-48,Math.min(48,x));z=Math.max(-48,Math.min(48,z));me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}setAvatarState(me,emote&&t<emoteUntil?emote:(crouching?"crouch":(forward||side?"walk":"idle")));
+function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);const oldX=x,oldZ=z;
+x=Math.max(-48,Math.min(48,x+moveX*speed));
+for(const b of buildingColliders){if(x+.38>b.minX&&x-.38<b.maxX&&oldZ+.38>b.minZ&&oldZ-.38<b.maxZ)x=oldX;}
+z=Math.max(-48,Math.min(48,z+moveZ*speed));
+for(const b of buildingColliders){if(x+.38>b.minX&&x-.38<b.maxX&&z+.38>b.minZ&&z-.38<b.maxZ)z=oldZ;}
+me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}setAvatarState(me,emote&&t<emoteUntil?emote:(crouching?"crouch":(forward||side?"walk":"idle")));
 if(me.userData.mixer)me.userData.mixer.update(dt);
 for(const player of remote.values()){player.position.x+=(player.userData.targetX-player.position.x)*.22;player.position.z+=(player.userData.targetZ-player.position.z)*.22;if(player.userData.mixer)player.userData.mixer.update(dt)}portal.rotation.y+=dt*.45;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
