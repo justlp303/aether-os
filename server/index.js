@@ -20,7 +20,7 @@ app.set("trust proxy",1);
 app.use(helmet({contentSecurityPolicy:{directives:{
   defaultSrc:["'self'"],scriptSrc:["'self'","https://cdn.jsdelivr.net","https://esm.sh"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","blob:","https://res.cloudinary.com"],mediaSrc:["'self'","https://res.cloudinary.com"],frameSrc:["'self'","https://aetherai32.netlify.app"],connectSrc:["'self'","https://api.cloudinary.com","https://esm.sh"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'self'"]
 }}}));
-app.use(express.json({limit:"1mb"}));
+app.use(express.json({limit:"2mb"}));
 app.use(cookieParser());
 const authLimiter=rateLimit({windowMs:15*60*1000,limit:12,standardHeaders:true,legacyHeaders:false,message:{error:"Too many login attempts. Wait a little and try again."}});
 function tokenFor(user){return jwt.sign({sub:user.id,username:user.username},JWT_SECRET,{expiresIn:"7d"});}
@@ -155,10 +155,10 @@ app.get("/api/market/apps",auth,async(req,res)=>{try{
  res.json({apps:q.rows});
  }catch(e){console.error("market list",e.message);res.status(500).json({error:"Could not load the App Market."});}});
 app.post("/api/market/apps",auth,async(req,res)=>{try{
- const p=req.body||{},name=String(p.name||"").trim().slice(0,48),description=String(p.description||"").trim().slice(0,240),version=String(p.version||"1.0.0").trim().slice(0,24),html=String(p.html||""),icon=String(p.iconData||"").slice(0,140000),id=String(p.id||"");
+ const p=req.body||{},name=String(p.name||"").trim().slice(0,48),description=String(p.description||"").trim().slice(0,240),version=String(p.version||"1.0.0").trim().slice(0,24),html=String(p.html||""),icon=String(p.iconData||""),id=String(p.id||"");
  if(!name||!html.trim())return res.status(400).json({error:"Add an app name and an HTML file."});
  if(html.length>420000)return res.status(413).json({error:"HTML apps must be 420 KB or smaller."});
- if(icon&&!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(icon))return res.status(400).json({error:"App icons must be uploaded PNG, JPG, WEBP, or GIF images."});
+ if(icon){if(!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(icon))return res.status(400).json({error:"App icons must be uploaded PNG, JPG, WEBP, or GIF images."});const encoded=icon.slice(icon.indexOf(",")+1);if(Buffer.from(encoded,"base64").length>500000)return res.status(413).json({error:"App icons must be 500 KB or smaller."});}
  let q;
  if(id){
   q=await pool.query("UPDATE community_apps SET name=$1,description=$2,version=$3,icon_data=$4,html=$5,updated_at=now() WHERE id=$6 AND creator_id=$7 RETURNING id,name,version",[name,description,version,icon,id,req.user.sub]);
