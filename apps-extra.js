@@ -274,7 +274,36 @@ const names=Object.keys(actions),key=names.find(k=>state==="idle"?/idle|stand/i.
 if(!key||player.userData.activeAvatarAction===key)return;
 const next=actions[key];next.reset().fadeIn(.18).play();const old=actions[player.userData.activeAvatarAction];if(old&&old!==next)old.fadeOut(.18);player.userData.activeAvatarAction=key;
 }
-const makePlayer=(color,labelText)=>{const g=new T.Group(),body=new T.Mesh(new T.CapsuleGeometry(.32,.78,4,8),mat(color)),head=new T.Mesh(new T.SphereGeometry(.27,16,12),mat(0xf1d9bd));body.position.y=.95;head.position.y=1.72;body.castShadow=head.castShadow=true;g.add(body,head);
+function addTVHead(g){
+const shell=new T.Group();shell.position.y=1.92;g.add(shell);
+const frame=new T.Mesh(new T.BoxGeometry(.88,.72,.62),new T.MeshStandardMaterial({color:0x101020,metalness:.72,roughness:.25}));shell.add(frame);
+const screen=new T.Mesh(new T.BoxGeometry(.73,.53,.035),new T.MeshStandardMaterial({color:0x170d36,emissive:0x3810a0,emissiveIntensity:.85,roughness:.28}));screen.position.set(0,0,-.326);shell.add(screen);
+const eyeWhite=new T.Mesh(new T.SphereGeometry(.18,20,16),new T.MeshStandardMaterial({color:0xf1eaff,emissive:0x4c25aa,emissiveIntensity:.32}));eyeWhite.scale.set(1.25,.82,.22);eyeWhite.position.set(0,0,-.36);shell.add(eyeWhite);
+const pupil=new T.Group();pupil.position.set(0,0,-.405);shell.add(pupil);
+const iris=new T.Mesh(new T.SphereGeometry(.082,18,14),new T.MeshStandardMaterial({color:0x9d55ff,emissive:0x762cff,emissiveIntensity:1.1}));iris.scale.set(1,.95,.48);pupil.add(iris);
+const core=new T.Mesh(new T.SphereGeometry(.035,14,12),new T.MeshBasicMaterial({color:0x17052e}));core.position.z=-.035;pupil.add(core);
+const antennaMat=new T.MeshStandardMaterial({color:0x24213b,metalness:.7,roughness:.3}),tipMat=new T.MeshStandardMaterial({color:0xa95cff,emissive:0x762cff,emissiveIntensity:1.5});
+for(const side of [-1,1]){const stem=new T.Mesh(new T.CylinderGeometry(.018,.025,.34,8),antennaMat);stem.position.set(side*.25,.51,0);stem.rotation.z=side*.24;shell.add(stem);const tip=new T.Mesh(new T.BoxGeometry(.13,.13,.13),tipMat);tip.position.set(side*.29,.68,0);shell.add(tip)}
+const buttonMat=new T.MeshStandardMaterial({color:0x7651bd,emissive:0x32106a,emissiveIntensity:.5});
+for(let j=0;j<2;j++){const b=new T.Mesh(new T.BoxGeometry(.055,.055,.025),buttonMat);b.position.set(.39,.18-j*.14,-.18);shell.add(b)}
+g.userData.tvPupil=pupil;
+}
+function addAdminSet(g){
+const silver=new T.MeshStandardMaterial({color:0xcbd5e8,metalness:.88,roughness:.2}),bright=new T.MeshStandardMaterial({color:0xf4f7ff,metalness:.8,roughness:.16}),violet=new T.MeshStandardMaterial({color:0x9b82ff,metalness:.55,roughness:.25,emissive:0x34206f,emissiveIntensity:.55});
+const armor=new T.Group();g.add(armor);
+const chest=new T.Mesh(new T.BoxGeometry(.78,.68,.24),silver);chest.position.set(0,1.12,-.31);armor.add(chest);
+const crest=new T.Mesh(new T.BoxGeometry(.2,.42,.035),violet);crest.position.set(0,1.14,-.45);armor.add(crest);
+for(const side of [-1,1]){
+const shoulder=new T.Mesh(new T.SphereGeometry(.25,12,10),bright);shoulder.scale.set(1.25,.72,1);shoulder.position.set(side*.48,1.48,0);armor.add(shoulder);
+const wing=new T.Group();wing.position.set(side*.48,1.42,.28);wing.rotation.z=side*-.22;armor.add(wing);
+for(let i=0;i<5;i++){const feather=new T.Mesh(new T.BoxGeometry(.16,.72-i*.07,.12),i%2?bright:silver);feather.position.set(side*(.18+i*.13),.22+i*.12,.02);feather.rotation.z=side*-.48;wing.add(feather)}
+const bracer=new T.Mesh(new T.BoxGeometry(.2,.48,.2),silver);bracer.position.set(side*.43,.75,-.02);armor.add(bracer);
+const dagger=new T.Mesh(new T.ConeGeometry(.075,.55,5),bright);dagger.position.set(side*.48,.48,-.05);dagger.rotation.x=Math.PI;armor.add(dagger);
+}
+const halo=new T.Mesh(new T.TorusGeometry(.38,.045,8,32),bright);halo.position.y=2.23;halo.rotation.x=Math.PI/2;armor.add(halo);
+for(let i=0;i<3;i++){const shard=new T.Mesh(new T.OctahedronGeometry(.09),violet);shard.position.set((i-1)*.18,2.23,.02);armor.add(shard)}
+}
+const makePlayer=(color,labelText,username="")=>{const g=new T.Group(),body=new T.Mesh(new T.CapsuleGeometry(.32,.78,4,8),mat(color)),head=new T.Mesh(new T.SphereGeometry(.27,16,12),mat(0xf1d9bd));body.position.y=.95;head.position.y=1.72;body.castShadow=head.castShadow=true;g.add(body,head);
 if(avatarTemplate){
 const avatar=cloneSkeleton(avatarTemplate),bounds=new T.Box3().setFromObject(avatar),size=bounds.getSize(new T.Vector3());
 avatar.scale.setScalar(1.8/Math.max(.01,size.y));const fitted=new T.Box3().setFromObject(avatar);avatar.position.y-=fitted.min.y;
@@ -282,9 +311,9 @@ avatar.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.add
 const mixer=new T.AnimationMixer(avatar),actions={};avatarClips.forEach((clip,i)=>{actions[clip.name||("animation"+i)]=mixer.clipAction(clip)});
 g.userData.avatar=avatar;g.userData.mixer=mixer;g.userData.avatarActions=actions;if(Object.keys(actions).length)setAvatarState(g,"idle");
 }
-const ring=new T.Mesh(new T.TorusGeometry(.43,.035,8,24),mat(color));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=128;const labelContext=labelCanvas.getContext("2d");const labelTexture=new T.CanvasTexture(labelCanvas);labelTexture.colorSpace=T.SRGBColorSpace;const labelSprite=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:true,depthTest:false}));labelSprite.scale.set(3.35,.84,1);labelSprite.position.y=2.65;g.add(labelSprite);scene.add(g);g.userData.body=body;g.userData.head=head;g.userData.labelCanvas=labelCanvas;g.userData.labelContext=labelContext;g.userData.labelTexture=labelTexture;g.userData.labelSprite=labelSprite;setPlayerLabel(g,labelText||"Player");return g};
+const ring=new T.Mesh(new T.TorusGeometry(.43,.035,8,24),mat(color));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=128;const labelContext=labelCanvas.getContext("2d");const labelTexture=new T.CanvasTexture(labelCanvas);labelTexture.colorSpace=T.SRGBColorSpace;const labelSprite=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:true,depthTest:false}));labelSprite.scale.set(3.35,.84,1);labelSprite.position.y=2.65;g.add(labelSprite);scene.add(g);g.userData.body=body;g.userData.head=head;g.userData.username=username;if(["land001","justlp566"].includes(username))addTVHead(g);if(username==="justlp001")addAdminSet(g);g.userData.labelCanvas=labelCanvas;g.userData.labelContext=labelContext;g.userData.labelTexture=labelTexture;g.userData.labelSprite=labelSprite;setPlayerLabel(g,labelText||"Player");return g};
 function setPlayerLabel(player,text){const label=String(text||"Player").replace(/[<>]/g,"").slice(0,18)||"Player";const ctx=player.userData.labelContext;if(!ctx)return;ctx.clearRect(0,0,512,128);ctx.fillStyle="rgba(10,12,32,.86)";ctx.fillRect(12,12,488,104);ctx.strokeStyle="rgba(164,139,255,.95)";ctx.lineWidth=5;ctx.strokeRect(14,14,484,100);ctx.fillStyle="#ffffff";ctx.font="bold 42px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,256,66,450);player.userData.label=label;player.userData.labelTexture.needsUpdate=true}
-const me=makePlayer(0x63d9c5,tag.value),remote=new Map();tag.addEventListener("input",()=>setPlayerLabel(me,tag.value));let x=0,z=6,keys={},last=0,crouching=false,emote="",emoteUntil=0,firstPerson=true,heading=0,cameraYaw=0,targetCameraYaw=0,cameraPitch=0,targetCameraPitch=0;
+const signedIn=await api("/auth/me");const me=makePlayer(0x63d9c5,tag.value,signedIn.user.username),remote=new Map();tag.addEventListener("input",()=>setPlayerLabel(me,tag.value));let x=0,z=6,keys={},last=0,crouching=false,emote="",emoteUntil=0,firstPerson=true,heading=0,cameraYaw=0,targetCameraYaw=0,cameraPitch=0,targetCameraPitch=0;
 const resize=()=>{const w=Math.max(280,canvas.clientWidth),hh=440;camera.aspect=w/hh;camera.updateProjectionMatrix();renderer.setSize(w,hh,false)};resize();
 const onDown=e=>{keys[e.key.toLowerCase()]=true;if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==="c")crouching=true},onUp=e=>{keys[e.key.toLowerCase()]=false;if(e.key.toLowerCase()==="c")crouching=false};
 window.addEventListener("keydown",onDown);window.addEventListener("keyup",onUp);renderer.domElement.addEventListener("pointerdown",()=>{renderer.domElement.focus();if(document.pointerLockElement!==renderer.domElement&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock()});const onMouseLook=e=>{if(document.pointerLockElement!==renderer.domElement)return;targetCameraYaw-=e.movementX*.0022;targetCameraPitch=Math.max(-1.25,Math.min(1.25,targetCameraPitch-e.movementY*.0022))};document.addEventListener("mousemove",onMouseLook);
@@ -302,14 +331,14 @@ return {x:Math.cos(angle)*5.2,z:6+Math.sin(angle)*5.2};
 async function sync(){
 if(stopped||win.hidden||title.textContent!=="3D Hub")return;
 try{
-await api("/hub/presence",{method:"POST",body:JSON.stringify({x,z,displayName:tag.value})});
+await api("/hub/presence",{method:"POST",body:JSON.stringify({x,z,displayName:tag.value,yaw:cameraYaw,pitch:cameraPitch})});
 const d=await api("/hub/presence");
 if(!spawnAssigned){const spawn=assignSpawn(d.you||"player");x=spawn.x;z=spawn.z;me.position.set(x,0,z);spawnAssigned=true}
 const seen=new Set();
 d.players.filter(a=>a.username!==d.you).forEach(a=>{
 seen.add(a.username);const displayName=a.display_name||a.username;
-if(!remote.has(a.username)){const player=makePlayer(0xe6a35c,displayName);player.position.set(Number(a.x),0,Number(a.z));player.userData.targetX=Number(a.x);player.userData.targetZ=Number(a.z);remote.set(a.username,player)}
-const m=remote.get(a.username);m.userData.targetX=Number(a.x);m.userData.targetZ=Number(a.z);
+if(!remote.has(a.username)){const player=makePlayer(0xe6a35c,displayName,a.username);player.position.set(Number(a.x),0,Number(a.z));player.userData.targetX=Number(a.x);player.userData.targetZ=Number(a.z);player.userData.targetYaw=Number(a.yaw)||0;player.userData.targetPitch=Number(a.pitch)||0;remote.set(a.username,player)}
+const m=remote.get(a.username);m.userData.targetX=Number(a.x);m.userData.targetZ=Number(a.z);m.userData.targetYaw=Number(a.yaw)||0;m.userData.targetPitch=Number(a.pitch)||0;
 if(m.userData.label!==displayName)setPlayerLabel(m,displayName);
 });
 for(const [k,m] of remote)if(!seen.has(k)){scene.remove(m);m.userData.labelTexture.dispose();remote.delete(k)}
@@ -424,7 +453,7 @@ z=Math.max(-48,Math.min(48,z+moveZ*speed));
 for(const b of buildingColliders){if(x+.38>b.minX&&x-.38<b.maxX&&z+.38>b.minZ&&z-.38<b.maxZ)z=oldZ;}
 me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}setAvatarState(me,emote&&t<emoteUntil?emote:(crouching?"crouch":(forward||side?"walk":"idle")));
 if(me.userData.mixer)me.userData.mixer.update(dt);
-for(const player of remote.values()){player.position.x+=(player.userData.targetX-player.position.x)*.22;player.position.z+=(player.userData.targetZ-player.position.z)*.22;if(player.userData.mixer)player.userData.mixer.update(dt)}portal.rotation.y+=dt*.45;renderer.render(scene,camera)}
+for(const player of remote.values()){player.position.x+=(player.userData.targetX-player.position.x)*.22;player.position.z+=(player.userData.targetZ-player.position.z)*.22;if(player.userData.mixer)player.userData.mixer.update(dt);if(player.userData.tvPupil){const relativeYaw=(player.userData.targetYaw||0)-Math.atan2(me.position.x-player.position.x,-(me.position.z-player.position.z));player.userData.tvPupil.position.x=T.MathUtils.clamp(Math.sin(relativeYaw)*.105,-.105,.105);player.userData.tvPupil.position.y=T.MathUtils.clamp(Math.sin(player.userData.targetPitch||0)*.075,-.075,.075)}}portal.rotation.y+=dt*.45;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 const cleanup=()=>{stopped=true;window.removeEventListener("keydown",onDown);window.removeEventListener("keyup",onUp);document.removeEventListener("mousemove",onMouseLook);if(document.pointerLockElement===renderer.domElement&&document.exitPointerLock)document.exitPointerLock();renderer.dispose();remote.clear()};
 registerCleanup(cleanup);
