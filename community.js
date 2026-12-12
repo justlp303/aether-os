@@ -12,10 +12,10 @@
  const status=(parent,txt)=>{const s=el("p","community-status",txt);parent.append(s);return s};
  const readFile=(file)=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||""));r.onerror=()=>reject(Error("Could not read file."));r.readAsDataURL(file)});
  const css=el("style");
- css.textContent=".community-panel{height:100%;min-height:430px;padding:8px;color:#f3f2ff;overflow:auto}.community-heading{margin:0 0 16px}.community-heading h2{font-size:22px;margin:0 0 5px}.community-heading p,.community-note{color:#aeb5d5;font-size:13px;margin:0 0 14px;line-height:1.5}.community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.community-card{background:linear-gradient(145deg,#ffffff12,#ffffff06);border:1px solid #ffffff20;border-radius:15px;padding:14px;display:grid;gap:9px;min-width:0}.community-card h3{font-size:16px;margin:0}.community-card p{font-size:12px;color:#b7bfdc;margin:0;line-height:1.45}.community-field{display:grid;gap:6px;margin:10px 0}.community-label{font-size:12px;color:#bfc5e0}.community-input,.community-field textarea{width:100%;box-sizing:border-box;background:#0b1027;color:#f4f3ff;border:1px solid #ffffff25;border-radius:10px;padding:10px;min-width:0}.community-field textarea{min-height:86px;resize:vertical}.community-btn{background:linear-gradient(135deg,#795cf3,#4b8bea);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}.community-btn.secondary{background:#ffffff12;border:1px solid #ffffff25}.community-btn.danger{background:#7b354f}.community-actions{display:flex;gap:8px;flex-wrap:wrap}.community-status{font-size:12px;color:#a9d9ff;min-height:16px}.community-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff35;border-radius:999px;padding:6px 10px;background:linear-gradient(135deg,#a77bff44,#3e8bdb33);font-size:12px;font-weight:800;box-shadow:0 4px 16px #0004}.community-badge .badge-symbol{display:block;width:30px;height:30px;object-fit:contain;border-radius:9px;background:transparent;filter:drop-shadow(0 2px 5px #0005)}.community-badge.legendary{border-color:#f3cf79;background:linear-gradient(120deg,#e9b94b44,#9d6cff44)}.community-badge.epic{border-color:#c39aff;background:linear-gradient(120deg,#9a69f244,#4f6be044)}.community-badge.rare{border-color:#75d6e8}.community-avatar{width:76px;height:76px;border-radius:24px;object-fit:cover;background:#25264c;border:2px solid #9b83f5}.community-banner{width:100%;height:110px;object-fit:cover;border-radius:12px;background:linear-gradient(120deg,#241b56,#3c6b96)}.community-preview{display:flex;gap:12px;align-items:center;margin:10px 0}.community-icon{width:46px;height:46px;object-fit:cover;border-radius:13px;background:#27214d}.community-appframe{width:100%;height:calc(100% - 4px);border:0;border-radius:12px;background:white}.community-check{display:flex;align-items:center;gap:9px;padding:8px 0;color:#d9dcf3;font-size:13px}.community-empty{padding:20px;border:1px dashed #ffffff30;border-radius:12px;color:#aeb5d5;text-align:center}.community-backgrounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.community-bgcard{border:1px solid #ffffff25;border-radius:12px;padding:8px;background:#ffffff09}.community-bgcard img{width:100%;height:82px;object-fit:cover;border-radius:8px}.community-bgcard.selected{border-color:#b39aff;box-shadow:0 0 0 2px #9878ff55}.community-admin{border:1px solid #e6c36b55;background:#a8792420;border-radius:14px;padding:14px;margin-top:16px}.community-small{font-size:11px;color:#9fa8ca}@media(max-width:600px){.community-panel{padding:4px}.community-grid{grid-template-columns:1fr}}";
+ css.textContent=".community-panel{height:100%;min-height:430px;padding:8px;color:#f3f2ff;overflow:auto}.community-heading{margin:0 0 16px}.community-heading h2{font-size:22px;margin:0 0 5px}.community-heading p,.community-note{color:#aeb5d5;font-size:13px;margin:0 0 14px;line-height:1.5}.community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.community-card{background:linear-gradient(145deg,#ffffff12,#ffffff06);border:1px solid #ffffff20;border-radius:15px;padding:14px;display:grid;gap:9px;min-width:0}.community-card h3{font-size:16px;margin:0}.community-card p{font-size:12px;color:#b7bfdc;margin:0;line-height:1.45}.community-field{display:grid;gap:6px;margin:10px 0}.community-label{font-size:12px;color:#bfc5e0}.community-input,.community-field textarea{width:100%;box-sizing:border-box;background:#0b1027;color:#f4f3ff;border:1px solid #ffffff25;border-radius:10px;padding:10px;min-width:0}.community-field textarea{min-height:86px;resize:vertical}.community-btn{background:linear-gradient(135deg,#795cf3,#4b8bea);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}.community-btn.secondary{background:#ffffff12;border:1px solid #ffffff25}.community-btn.danger{background:#7b354f}.community-actions{display:flex;gap:8px;flex-wrap:wrap}.community-status{font-size:12px;color:#a9d9ff;min-height:16px}.community-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff35;border-radius:999px;padding:6px 10px;background:linear-gradient(135deg,#a77bff44,#3e8bdb33);font-size:12px;font-weight:800;box-shadow:0 4px 16px #0004}.community-badge .badge-symbol{display:block;width:30px;height:30px;object-fit:contain;border-radius:9px;background:transparent;filter:drop-shadow(0 2px 5px #0005)}.community-badge.legendary{border-color:#f3cf79;background:linear-gradient(120deg,#e9b94b44,#9d6cff44)}.community-badge.epic{border-color:#c39aff;background:linear-gradient(120deg,#9a69f244,#4f6be044)}.community-badge.rare{border-color:#75d6e8}.community-avatar{width:76px;height:76px;border-radius:24px;object-fit:cover;background:#25264c;border:2px solid #9b83f5}.community-banner{display:block;width:100%;aspect-ratio:3/1;height:auto;max-height:190px;object-fit:cover;object-position:center;border-radius:12px;background:linear-gradient(120deg,#241b56,#3c6b96)}.community-preview{display:flex;gap:12px;align-items:center;margin:10px 0}.community-icon{width:46px;height:46px;object-fit:cover;border-radius:13px;background:#27214d}.community-appframe{width:100%;height:calc(100% - 4px);border:0;border-radius:12px;background:white}.community-check{display:flex;align-items:center;gap:9px;padding:8px 0;color:#d9dcf3;font-size:13px}.community-empty{padding:20px;border:1px dashed #ffffff30;border-radius:12px;color:#aeb5d5;text-align:center}.community-backgrounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.community-bgcard{border:1px solid #ffffff25;border-radius:12px;padding:8px;background:#ffffff09}.community-bgcard img{width:100%;height:82px;object-fit:cover;border-radius:8px}.community-bgcard.selected{border-color:#b39aff;box-shadow:0 0 0 2px #9878ff55}.community-admin{border:1px solid #e6c36b55;background:#a8792420;border-radius:14px;padding:14px;margin-top:16px}.community-small{font-size:11px;color:#9fa8ca}@media(max-width:600px){.community-panel{padding:4px}.community-grid{grid-template-columns:1fr}}";
  css.textContent += ".account-avatar{width:22px;height:22px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:6px}";document.head.append(css);
  const baseOpen=window.openApp;
- const appNames={market:"Aether App Market",privacy:"Privacy Center",profile:"Profile Editor",badges:"Badge Collection"};
+ const appNames={market:"Aether App Store",privacy:"Privacy Center",profile:"Profile Editor",badges:"Badge Collection"};
  function addIcon(id,label,glyph){if(document.querySelector('[data-app="'+id+'"]'))return;const b=el("button","desktop-icon");b.dataset.app=id;const icon=el("span","app-icon "+id+"-icon");const files={market:"store-dock-1024.png",privacy:"shield-user-dock-1024.png",profile:"user-pen-dock-1024.png",badges:"award-dock-1024.png"};if(files[id])setAppIcon(icon,files[id]);else icon.textContent=glyph;b.append(icon,el("span","",label));b.onclick=()=>window.openApp(id);document.querySelector(".desktop-icons").append(b)}
  function setWindow(name){win.hidden=false;title.textContent=name;root.replaceChildren()}
  function openCommunity(id){setWindow(appNames[id]);({market:renderMarket,privacy:renderPrivacy,profile:renderProfile,badges:renderBadges})[id]()}
@@ -43,9 +43,9 @@
      card.append(top,el("p","",app.description||"No description provided."),el("p","community-small",(app.installs||0)+" installs"));
      const actions=el("div","community-actions");
      const install=btn(ids.has(app.id)?"Uninstall":"Install",async()=>{try{if(ids.has(app.id)){await api("/market/installed/"+app.id,{method:"DELETE"});ids.delete(app.id);document.querySelector('[data-community-app="'+app.id+'"]')?.remove();install.textContent="Install"}else{await api("/market/apps/"+app.id+"/install",{method:"POST",body:"{}"});ids.add(app.id);addInstalledIcon(app);install.textContent="Uninstall"}}catch(e){alert(e.message)}});
-     const open=btn("Open",()=>launchCustomApp(app.id,app.name),"community-btn secondary");
+     const open=btn("Open",()=>launchCustomApp(app.id,app.name),"community-btn secondary");const creatorProfile=btn("Creator profile",()=>openPublicProfile(app.creator),"community-btn secondary");
      const download=btn("Download HTML",async()=>{try{const d=await api("/market/apps/"+app.id);const blob=new Blob([d.app.html],{type:"text/html"}),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=app.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert(e.message)}},"community-btn secondary");
-     actions.append(install,open,download);
+     actions.append(install,open,download,creatorProfile);
      if(app.mine){const edit=btn("Edit / update",()=>{api("/market/apps/"+app.id).then(d=>showPublish(d.app)).catch(e=>alert(e.message))},"community-btn secondary");actions.append(edit)}
      card.append(actions);area.append(card);
     });
@@ -87,6 +87,50 @@
   }
   showBrowse();
  }
+
+ function resizeBanner(file){
+  return new Promise((resolve,reject)=>{
+   if(!file.type.startsWith("image/"))return reject(Error("Choose an image file for your banner."));
+   const image=new Image(),url=URL.createObjectURL(file);
+   image.onload=()=>{
+    try{
+     const canvas=document.createElement("canvas");canvas.width=1500;canvas.height=500;
+     const ctx=canvas.getContext("2d");if(!ctx)throw Error("Your browser could not process this image.");
+     const scale=Math.max(1500/image.naturalWidth,500/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+     ctx.drawImage(image,(1500-w)/2,(500-h)/2,w,h);
+     let quality=.9,data=canvas.toDataURL("image/jpeg",quality);
+     while(data.length>680000&&quality>.5){quality-=.08;data=canvas.toDataURL("image/jpeg",quality)}
+     if(data.length>680000)throw Error("This banner image is too detailed to compress. Try a smaller image.");
+     URL.revokeObjectURL(url);resolve(data);
+    }catch(e){URL.revokeObjectURL(url);reject(e)}
+   };
+   image.onerror=()=>{URL.revokeObjectURL(url);reject(Error("Could not open that banner image."))};
+   image.src=url;
+  });
+ }
+ async function openPublicProfile(username){
+  setWindow("@"+username);
+  const p=panel("Aether Profile","Loading this member's public profile…");
+  const st=status(p,"Loading profile…");
+  try{
+   const d=await api("/community/profiles/"+encodeURIComponent(username));
+   const pr=d.profile,hero=el("div","community-card");
+   if(pr.bannerUrl){const banner=el("img","community-banner");banner.src=pr.bannerUrl;banner.alt="Profile banner";hero.append(banner)}
+   const head=el("div","community-preview"),avatar=el("img","community-avatar");
+   avatar.src=pr.avatarUrl||"user-dock-1024.png";avatar.alt="Profile picture";
+   const identity=el("div","");identity.append(el("h2","",pr.displayName||d.username),el("p","community-small","@"+d.username));
+   head.append(avatar,identity);hero.append(head);
+   if(pr.bio)hero.append(el("p","",pr.bio));
+   if(d.badges?.length){hero.append(el("h3","","Badges"));const badges=el("div","community-actions");d.badges.forEach(b=>badges.append(badgePill(b)));hero.append(badges)}
+   p.append(hero);
+   const apps=el("section","community-card");apps.append(el("h3","","Published apps"));
+   if(d.apps?.length){const grid=el("div","community-grid");d.apps.forEach(app=>{const card=el("article","community-card"),row=el("div","community-preview");const icon=el("img","community-icon");icon.src=app.icon_data||"app-market-dock.svg";icon.alt="";row.append(icon,el("strong","",app.name));card.append(row,el("p","",app.description||"No description provided."),el("p","community-small","v"+app.version+" · "+app.installs+" installs"),btn("Open app",()=>launchCustomApp(app.id,app.name)));grid.append(card)});apps.append(grid)}else apps.append(note("This creator has not published any apps yet."));
+   p.append(apps);
+   const posts=el("section","community-card");posts.append(el("h3","","Recent posts"));
+   if(d.posts?.length){d.posts.forEach(post=>{const item=el("article","community-card");if(post.resource_type==="image"){const im=el("img","community-banner");im.src=post.secure_url;im.alt="Post image";item.append(im)}else{const video=el("video","community-banner");video.src=post.secure_url;video.controls=true;item.append(video)}if(post.caption)item.append(el("p","",post.caption));item.append(el("p","community-small",new Date(post.created_at).toLocaleDateString()));posts.append(item)})}else posts.append(note("No public posts yet."));
+   p.append(posts);st.textContent="Profile loaded.";
+  }catch(e){st.textContent=e.message}
+ }
  async function getProfile(){return api("/community/profile")}
  async function renderProfile(){
   const p=panel("Your Aether Profile","Customize how people see you. Your chosen badges appear on your profile.");const st=status(p,"Loading profile…");let data;
@@ -97,11 +141,11 @@
   const bannerFile=el("input","community-input");bannerFile.type="file";bannerFile.accept="image/png,image/jpeg,image/webp,image/gif";
   let avatarData=pr.avatarUrl,bannerData=pr.bannerUrl;
   avatarFile.onchange=async()=>{if(avatarFile.files[0]){if(avatarFile.files[0].size>100000) {st.textContent="PFP image must be 100 KB or smaller.";return}avatarData=await readFile(avatarFile.files[0]);avatar.src=avatarData}};
-  bannerFile.onchange=async()=>{if(bannerFile.files[0]){if(bannerFile.files[0].size>100000) {st.textContent="Banner image must be 100 KB or smaller.";return}bannerData=await readFile(bannerFile.files[0]);banner.src=bannerData}};
+  bannerFile.onchange=async()=>{const file=bannerFile.files[0];if(!file)return;bannerFile.disabled=true;st.textContent="Cropping your banner to 1500 × 500…";try{bannerData=await resizeBanner(file);banner.src=bannerData;st.textContent="Banner ready · cropped to 1500 × 500."}catch(e){st.textContent=e.message}finally{bannerFile.disabled=false}};
   wrap.append(banner,avatar,field("Display name",display),field("Bio",bio),field("Profile picture",avatarFile),field("Profile banner",bannerFile));
   const badgeWrap=el("div","community-grid");badgeWrap.style.margin="12px 0";const chosen=new Set(pr.selectedBadges||[]);
   data.badges.forEach(b=>{const label=el("label","community-check"),cb=el("input");cb.type="checkbox";cb.checked=chosen.has(b.badge_key);cb.onchange=()=>cb.checked?chosen.add(b.badge_key):chosen.delete(b.badge_key);const pill=badgePill(b);label.append(cb,pill);badgeWrap.append(label)});
-  wrap.append(el("h3","","Featured badges"),badgeWrap);const save=btn("Save profile",async()=>{save.disabled=true;try{await api("/community/profile",{method:"PUT",body:JSON.stringify({...pr,displayName:display.value,bio:bio.value,avatarUrl:avatarData,bannerUrl:bannerData,selectedBadges:[...chosen]})});st.textContent="Profile saved.";refreshAccountChip(); }catch(e){st.textContent=e.message}finally{save.disabled=false}});wrap.append(save);p.append(wrap,st);
+  wrap.append(el("h3","","Featured badges"),badgeWrap);const save=btn("Save profile",async()=>{save.disabled=true;try{await api("/community/profile",{method:"PUT",body:JSON.stringify({...pr,displayName:display.value,bio:bio.value,avatarUrl:avatarData,bannerUrl:bannerData,selectedBadges:[...chosen]})});st.textContent="Profile saved.";refreshAccountChip(); }catch(e){st.textContent=e.message}finally{save.disabled=false}});wrap.append(btn("View public profile",()=>openPublicProfile(data.username),"community-btn secondary"),save);p.append(wrap,st);
  }
  function badgePill(b){
   const pill=el("span","community-badge "+(b.rarity||"standard"));
