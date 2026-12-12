@@ -99,7 +99,7 @@
      const scale=Math.max(1500/image.naturalWidth,500/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;
      ctx.drawImage(image,(1500-w)/2,(500-h)/2,w,h);
      let quality=.9,data=canvas.toDataURL("image/jpeg",quality);
-     while(data.length>680000&&quality>.5){quality-=.08;data=canvas.toDataURL("image/jpeg",quality)}
+     while(data.length>660000&&quality>.5){quality-=.08;data=canvas.toDataURL("image/jpeg",quality)}
      if(data.length>680000)throw Error("This banner image is too detailed to compress. Try a smaller image.");
      URL.revokeObjectURL(url);resolve(data);
     }catch(e){URL.revokeObjectURL(url);reject(e)}
@@ -135,7 +135,8 @@
  async function renderProfile(){
   const p=panel("Your Aether Profile","Customize how people see you. Your chosen badges appear on your profile.");const st=status(p,"Loading profile…");let data;
   try{data=await getProfile()}catch(e){st.textContent=e.message+" — sign in first.";return}
-  const finder=el("div","community-card"),userSearch=input("Enter an Aether username");finder.append(el("h3","","Find a profile"),note("Look up another Aether member by username."),field("Username",userSearch),btn("View profile",()=>{const name=userSearch.value.trim().replace(/^@/,"");if(name)openPublicProfile(name);},"community-btn secondary"));p.append(finder);\n  const pr=data.profile,wrap=el("div","community-card"),banner=el("img","community-banner");banner.src=pr.bannerUrl||"";banner.alt="Profile banner";const avatar=el("img","community-avatar");avatar.src=pr.avatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' rx='20' fill='%232b2454'/%3E%3Ctext x='50%25' y='58%25' font-size='36' text-anchor='middle' fill='white'%3E%E2%97%8E%3C/text%3E%3C/svg%3E";avatar.alt="Profile picture";
+  const finder=el("div","community-card"),userSearch=input("Enter an Aether username");finder.append(el("h3","","Find a profile"),note("Look up another Aether member by username."),field("Username",userSearch),btn("View profile",()=>{const name=userSearch.value.trim().replace(/^@/,"");if(name)openPublicProfile(name);},"community-btn secondary"));p.append(finder);
+  const pr=data.profile,wrap=el("div","community-card"),banner=el("img","community-banner");banner.src=pr.bannerUrl||"";banner.alt="Profile banner";const avatar=el("img","community-avatar");avatar.src=pr.avatarUrl||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' rx='20' fill='%232b2454'/%3E%3Ctext x='50%25' y='58%25' font-size='36' text-anchor='middle' fill='white'%3E%E2%97%8E%3C/text%3E%3C/svg%3E";avatar.alt="Profile picture";
   const display=input("Display name",pr.displayName),bio=el("textarea","community-input");bio.maxLength=280;bio.value=pr.bio;bio.placeholder="Write a short bio…";
   const avatarFile=el("input","community-input");avatarFile.type="file";avatarFile.accept="image/png,image/jpeg,image/webp,image/gif";
   const bannerFile=el("input","community-input");bannerFile.type="file";bannerFile.accept="image/png,image/jpeg,image/webp,image/gif";
