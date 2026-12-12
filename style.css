@@ -106,3 +106,20 @@ body{background:radial-gradient(ellipse at 18% 12%,rgba(105,73,190,.22),transpar
 .news-body{white-space:pre-wrap;overflow-wrap:anywhere;color:#c0c2df;font-size:13px;line-height:1.75}
 .news-actions{display:flex;justify-content:flex-end;margin-top:12px}
 .news-app-icon{display:grid;place-items:center;background:linear-gradient(145deg,#a98cff,#4d8de7);border:1px solid #ffffff26;border-radius:15px;box-shadow:0 8px 24px #7861d944;font-size:23px}
+
+/* Freedom Finale */
+.finale-app{display:grid;gap:14px;padding:18px;align-content:start;color:var(--text)}
+.finale-card{padding:15px;border:1px solid #ffffff1c;border-radius:15px;background:#ffffff08;display:grid;gap:10px}
+.finale-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.finale-input,.finale-select,.finale-textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#0d1029;color:var(--text);font:inherit}
+.finale-textarea{min-height:90px;resize:vertical}
+.finale-btn{padding:9px 13px;border:1px solid #a995ff66;border-radius:10px;background:#7560d855;color:white;cursor:pointer}
+.finale-muted{color:var(--muted);font-size:12px;line-height:1.55}
+.finale-list{display:grid;gap:9px}
+.finale-item{padding:12px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff06;display:grid;gap:7px}
+.finale-item.unread{border-color:#9e8aff88;background:#9e8aff0c}
+.finale-status{font-size:12px;color:#a9a4d0}
+.finale-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.finale-tile{padding:14px;border:1px solid #ffffff1a;border-radius:13px;background:linear-gradient(145deg,#5e4e9a24,#23618b1c);cursor:pointer;text-align:left;color:inherit}
+.finale-tile b{display:block;margin-bottom:5px}
+@media(max-width:600px){.finale-grid{grid-template-columns:1fr}}
