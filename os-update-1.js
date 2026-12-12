@@ -1,63 +1,28 @@
-/* Aether OS Update 1: three-panel desktop for the installed PWA only. */
+/* Seelen-inspired Aether shell — installed PWA only */
 (()=>{
-  const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-  if(!standalone)return;
-  document.body.classList.add("aether-installed-os");
-  const desktop=document.querySelector(".desktop");
-  if(!desktop||document.getElementById("aether-os-update1"))return;
-  const shell=document.createElement("section");
-  shell.id="aether-os-update1";
-  shell.setAttribute("aria-label","Aether OS desktop workspace");
-  const games=[
-    ["run","Aether Run","Platform adventure","➤"],
-    ["chess","Aether Chess","Strategy and puzzles","♞"],
-    ["hub","3D Hub","Explore the social world","◇"],
-    ["chat","Aether Chat","Messages and groups","☏"]
-  ];
-  const files=[
-    ["files","File Manager","Browse your cloud files","▰"],
-    ["notes","Notes","Your saved notes","▤"],
-    ["files","Downloads","Open your file library","⇩"],
-    ["files","Documents","Browse stored documents","▧"]
-  ];
-  function panel(kind,title,tag,items){
-    const section=document.createElement("section");
-    section.className="a1-panel a1-side "+kind;
-    const heading=document.createElement("div");heading.className="a1-heading";
-    const h=document.createElement("h2");h.textContent=title;
-    const small=document.createElement("span");small.className="a1-kicker";small.textContent=tag;
-    heading.append(h,small);
-    const list=document.createElement("div");list.className="a1-shortcuts";
-    items.forEach(([id,name,desc,glyph])=>{
-      const button=document.createElement("button");button.type="button";button.className="a1-shortcut";
-      const icon=document.createElement("span");icon.className="a1-shortcut-icon";icon.textContent=glyph;
-      const copy=document.createElement("span");copy.className="a1-shortcut-copy";
-      const strong=document.createElement("strong");strong.textContent=name;
-      const detail=document.createElement("small");detail.textContent=desc;
-      copy.append(strong,detail);button.append(icon,copy);
-      button.addEventListener("click",()=>{if(typeof window.openApp==="function")window.openApp(id)});
-      list.append(button);
-    });
-    section.append(heading,list);
-    const note=document.createElement("div");note.className="a1-side-note";
-    note.textContent=kind==="a1-games"?"Your Aether games, all together in one place.":"Your Aether files and personal workspace tools.";
-    section.append(note);
-    return section;
-  }
-  const gamesPanel=panel("a1-games","Game Library","PLAY",games);
-  const filesPanel=panel("a1-files","File Organizer","YOUR FILES",files);
-  const ai=document.createElement("section");ai.className="a1-panel a1-ai-panel";
-  const head=document.createElement("div");head.className="a1-ai-head";
-  const brand=document.createElement("div");brand.className="a1-ai-brand";
-  const orb=document.createElement("span");orb.className="a1-ai-orb";orb.textContent="✦";
-  const names=document.createElement("span"),name=document.createElement("strong"),sub=document.createElement("small");
-  name.textContent="Aether AI";sub.textContent="Your intelligent workspace";
-  names.append(name,sub);brand.append(orb,names);
-  const live=document.createElement("span");live.className="a1-live";live.textContent="READY";
-  head.append(brand,live);
-  const frameWrap=document.createElement("div");frameWrap.className="a1-ai-frame-wrap";
-  const frame=document.createElement("iframe");frame.className="a1-ai-frame";frame.title="Aether AI";frame.src="https://aetherai32.netlify.app/";frame.allow="clipboard-read; clipboard-write";
-  frameWrap.append(frame);ai.append(head,frameWrap);
-  shell.append(gamesPanel,ai,filesPanel);
-  desktop.append(shell);
+ const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ if(!standalone)return;
+ document.body.classList.add("aether-installed-os");
+ const desktop=document.querySelector(".desktop"),topbar=document.querySelector(".topbar"),dock=document.querySelector(".dock"),win=document.querySelector("#app-window");
+ if(!desktop||!topbar||!dock||document.getElementById("aether-os-update1"))return;
+ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+ const games=[["run","Aether Run","Platform adventure","➤"],["chess","Aether Chess","Strategy and puzzles","♞"],["hub","3D Hub","Explore the social world","◇"],["chat","Aether Chat","Messages and groups","☏"]];
+ const files=[["files","File Manager","Browse cloud files","▰"],["notes","Notes","Saved notes","▤"],["files","Downloads","Your downloads","⇩"],["files","Documents","Stored documents","▧"]];
+ function panel(cls,title,tag,items){const p=el("section","a1-panel a1-side "+cls),head=el("div","a1-heading"),h=el("h2","",title),label=el("span","a1-kicker",tag),list=el("div","a1-shortcuts");head.append(h,label);items.forEach(([id,name,desc,glyph])=>{const b=el("button","a1-shortcut"),ico=el("span","a1-shortcut-icon",glyph),copy=el("span","a1-shortcut-copy"),strong=el("strong","",name),small=el("small","",desc);b.type="button";copy.append(strong,small);b.append(ico,copy);b.onclick=()=>launch(id);list.append(b)});p.append(head,list,el("div","a1-side-note",cls==="a1-games"?"Your games, ready when you are.":"Your files and personal workspace tools."));return p}
+ const shell=el("section");shell.id="aether-os-update1";shell.setAttribute("aria-label","Aether OS desktop workspace");
+ const ai=el("section","a1-panel a1-ai-panel"),head=el("div","a1-ai-head"),brand=el("div","a1-ai-brand"),orb=el("span","a1-ai-orb","✦"),names=el("span"),name=el("strong","","Aether AI"),sub=el("small","","Your intelligent workspace"),live=el("span","a1-live","READY"),wrap=el("div","a1-ai-frame-wrap"),frame=el("iframe","a1-ai-frame");
+ names.append(name,sub);brand.append(orb,names);head.append(brand,live);frame.title="Aether AI";frame.src="https://aetherai32.netlify.app/";frame.allow="clipboard-read; clipboard-write";wrap.append(frame);ai.append(head,wrap);
+ shell.append(panel("a1-games","Game Library","PLAY",games),ai,panel("a1-files","File Organizer","YOUR FILES",files));desktop.append(shell);
+ function launch(id){window.openApp?.(id)}
+ const tools=el("div","a1-top-tools"),spaces=el("div","a1-workspaces");let active=1;const saved={1:null,2:null,3:null};
+ for(let i=1;i<=3;i++){const b=el("button","a1-workspace",String(i));b.type="button";b.setAttribute("aria-pressed",String(i===1));b.title="Workspace "+i;b.onclick=()=>{if(i===active)return;saved[active]=win.hidden?null:window.aetherCurrentApp||null;active=i;spaces.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-pressed",String(j+1===active)));if(saved[i])launch(saved[i]);else win.hidden=true;desktop.dataset.workspace=String(i)};spaces.append(b)}
+ const launchButton=el("button","a1-top-action","⌕ Apps"),quick=el("button","a1-top-action","⚙ Quick");tools.append(spaces,launchButton,quick);topbar.insertBefore(tools,topbar.querySelector(".top-status"));
+ let launcher=null;function entries(){return [...document.querySelectorAll(".desktop-icons [data-app]")].map(b=>({id:b.dataset.app,label:b.innerText.trim().replace(/\s+/g," ")}))}
+ function showLauncher(){if(launcher)return;launcher=el("div","a1-launcher");const card=el("div","a1-launcher-card"),input=el("input","a1-launcher-search"),results=el("div","a1-launcher-results");input.placeholder="Search and launch an app…";card.append(input,results);launcher.append(card);function render(){results.replaceChildren();const q=input.value.toLowerCase();const found=entries().filter(x=>(x.label+" "+x.id).toLowerCase().includes(q));found.forEach(x=>{const b=el("button"),ico=el("span","a1-shortcut-icon","✦"),txt=el("span","",x.label);b.append(ico,txt);b.onclick=()=>{hideLauncher();launch(x.id)};results.append(b)});if(!found.length)results.append(el("p","a1-side-note","No matching apps."))}input.oninput=render;render();launcher.onclick=e=>{if(e.target===launcher)hideLauncher()};document.body.append(launcher);input.focus()}
+ function hideLauncher(){launcher?.remove();launcher=null}
+ launchButton.onclick=showLauncher;document.querySelector("#launcher")?.addEventListener("click",e=>{e.stopImmediatePropagation();showLauncher()},true);document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();showLauncher()}if(e.key==="Escape")hideLauncher()});
+ let flyout=null;quick.onclick=()=>{if(flyout){flyout.remove();flyout=null;return}flyout=el("section","a1-top-flyout");flyout.append(el("strong","","Quick settings"));const grid=el("div","a1-flyout-grid");[["Account","account"],["Settings","settings"],["System info","system"],["Notifications",null]].forEach(([label,id])=>{const b=el("button","",label);b.onclick=()=>{flyout.remove();flyout=null;if(id)launch(id);else alert("You're all caught up.")};grid.append(b)});flyout.append(grid);document.body.append(flyout)};
+ [["run","➤","Aether Run"],["chess","♞","Aether Chess"],["hub","◇","3D Hub"],["chat","☏","Aether Chat"],["browser","◎","Browser"]].forEach(([id,glyph,label])=>{if(dock.querySelector('[data-a1-app="'+id+'"]'))return;const b=el("button","dock-app",glyph);b.type="button";b.dataset.a1App=id;b.title=label;b.setAttribute("aria-label",label);b.onclick=()=>launch(id);dock.insertBefore(b,dock.querySelector(".dock-spacer"))});
+ const bar=win.querySelector(".window-bar"),controls=win.querySelector(".window-controls");if(bar&&controls){const group=el("div","a1-window-tools");[["L","a1-tile-left","Tile left"],["R","a1-tile-right","Tile right"],["□","a1-tile-full","Maximize"],["↗","a1-tile-center","Float"]].forEach(([glyph,cls,title])=>{const b=el("button","",glyph);b.type="button";b.title=title;b.onclick=()=>{win.classList.remove("a1-tile-left","a1-tile-right","a1-tile-full","a1-tile-center");win.classList.add(cls)};group.append(b)});bar.insertBefore(group,controls)}
+ [document.querySelector("#close-window"),document.querySelector("#minimize-window")].forEach(b=>b?.addEventListener("click",()=>win.classList.remove("a1-tile-left","a1-tile-right","a1-tile-full","a1-tile-center")));
 })();
