@@ -1,7 +1,7 @@
 /* Seelen-inspired Aether shell — installed PWA only */
 (()=>{
  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
- if(!standalone)return;
+ if(!standalone||localStorage.getItem("aether-desktop-layout")!=="flow")return;
  document.body.classList.add("aether-installed-os");
  const desktop=document.querySelector(".desktop"),topbar=document.querySelector(".topbar"),dock=document.querySelector(".dock"),win=document.querySelector("#app-window");
  if(!desktop||!topbar||!dock||document.getElementById("aether-os-update1"))return;
