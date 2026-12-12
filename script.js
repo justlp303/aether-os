@@ -57,6 +57,15 @@ function renderTasks(){const p=panel("Tasks","A small checklist saved locally.")
 function renderCalendar(){const p=panel("Calendar","Your local date and time.");const d=new Date();p.append(el("h1","calendar-date",d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})),el("p","muted","A synced calendar with reminders will be added with account and notification services."));content.append(p)}
 function renderSettings(){
  const p=panel("Settings","Personalize this browser workspace and manage your Aether account.");
+ const layoutSection=el("section","app-panel appearance-settings"),layoutHeading=el("h3","","Desktop appearance"),layoutDescription=el("p","muted","Choose how your installed Aether OS desktop looks. Your choice is saved on this device.");
+ const layoutLabel=el("label","setting-row","Desktop layout"),layoutSelect=el("select");
+ [["classic","Aether Classic — original desktop"],["flow","Aether Flow — Seelen-inspired desktop"]].forEach(([v,n])=>{const o=el("option","",n);o.value=v;layoutSelect.append(o)});
+ const installedMode=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ layoutSelect.value=localStorage.getItem("aether-desktop-layout")==="flow"?"flow":"classic";
+ const layoutStatus=el("p","muted",installedMode?"Default: Aether Classic. Changes restart the installed desktop.":"Install Aether OS to use the alternate desktop layouts.");
+ layoutSelect.disabled=!installedMode;
+ layoutSelect.onchange=()=>{localStorage.setItem("aether-desktop-layout",layoutSelect.value);layoutStatus.textContent=layoutSelect.value==="flow"?"Aether Flow selected. Restarting your desktop…":"Aether Classic selected. Restarting your desktop…";location.reload()};
+ layoutLabel.append(layoutSelect);layoutSection.append(layoutHeading,layoutDescription,layoutLabel,layoutStatus);
  const label=el("label","setting-row","Accent glow"),select=el("select");
  [["purple","Violet"],["blue","Blue"],["pink","Pink"]].forEach(([v,n])=>{const o=el("option","",n);o.value=v;select.append(o)});
  select.value=read("accent","purple");select.onchange=()=>{write("accent",select.value);applyAccent()};label.append(select);
@@ -67,7 +76,7 @@ function renderSettings(){
  recoveryForm.onsubmit=async e=>{e.preventDefault();if(newPassword.value!==confirmPassword.value){recoveryStatus.textContent="The passwords do not match.";return}if(newPassword.value.length<10||newPassword.value.length>72){recoveryStatus.textContent="Use 10–72 characters.";return}savePassword.disabled=true;recoveryStatus.textContent="Updating your password…";try{const response=await fetch("/api/auth/change-password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:newPassword.value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||"Password could not be changed.");newPassword.value="";confirmPassword.value="";recoveryStatus.textContent="Password updated! You can now use your new password on your other device."}catch(err){recoveryStatus.textContent=err.message+" Make sure you're still signed in in the Account app."}finally{savePassword.disabled=false}};
  accountPanel.append(heading,description,recoveryForm,recoveryStatus);
  const reset=el("button","small-button","Clear local Aether data");reset.onclick=()=>{if(confirm("Clear notes, tasks, and file-name entries stored in this browser?")){["notes","tasks","files"].forEach(k=>localStorage.removeItem("aether-"+k));openApp("settings")}};
- p.append(label,accountPanel,reset,el("p","notice","Theme and app data currently save only in this browser profile."));content.append(p);
+ p.append(layoutSection,label,accountPanel,reset,el("p","notice","Theme and app data currently save only in this browser profile."));content.append(p);
 }
 function applyAccent(){const a=read("accent","purple");document.documentElement.style.setProperty("--purple",a==="blue"?"#65d5ff":a==="pink"?"#f28bdb":"#a78bfa")}applyAccent();
 
