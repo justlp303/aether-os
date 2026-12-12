@@ -110,7 +110,26 @@ app.get("/api/hub/presence",auth,async(req,res)=>{try{await pool.query("DELETE F
 
 /* Aether community APIs: profiles, privacy, collectible badges, and safe app publishing. */
 const AETHER_ADMINS=new Set(["justlp566","justlp303","land001"]);
+
 const isAetherAdmin=username=>AETHER_ADMINS.has(String(username||"").toLowerCase());
+app.get("/api/news",auth,async(_req,res)=>{try{
+ const q=await pool.query("SELECT id,title,category,summary,body,author_name,pinned,created_at FROM news_posts ORDER BY pinned DESC,created_at DESC LIMIT 100");
+ res.json({posts:q.rows});
+}catch(e){console.error("news feed",e.message);res.status(500).json({error:"Could not load Aether News."});}});
+app.post("/api/news",auth,adminOnly,async(req,res)=>{try{
+ const p=req.body||{},title=String(p.title||"").trim(),category=String(p.category||"Announcement"),summary=String(p.summary||"").trim(),body=String(p.body||"").trim();
+ if(!title||!body)return res.status(400).json({error:"Add a title and announcement text."});
+ if(title.length>120||summary.length>240||body.length>5000)return res.status(413).json({error:"News title, summary, or body is too long."});
+ if(!["Announcement","Release","Maintenance","Community"].includes(category))return res.status(400).json({error:"Choose a valid news category."});
+ const q=await pool.query("INSERT INTO news_posts(title,category,summary,body,author_name,created_by,pinned) VALUES($1,$2,$3,$4,'Aether Works',$5,$6) RETURNING id,title,category,summary,body,author_name,pinned,created_at",[title,category,summary,body,req.user.sub,!!p.pinned]);
+ res.status(201).json({post:q.rows[0]});
+}catch(e){console.error("news publish",e.message);res.status(500).json({error:"Could not publish this announcement."});}});
+app.delete("/api/news/:id",auth,adminOnly,async(req,res)=>{try{
+ const q=await pool.query("DELETE FROM news_posts WHERE id=$1 RETURNING id",[req.params.id]);
+ if(!q.rowCount)return res.status(404).json({error:"Announcement not found."});
+ res.json({ok:true});
+}catch(e){console.error("news delete",e.message);res.status(500).json({error:"Could not delete this announcement."});}});
+
 async function awardBadge(userId,badgeKey,actorId=null){
  const q=await pool.query("INSERT INTO user_badges(user_id,badge_key,awarded_by) VALUES($1,$2,$3) ON CONFLICT(user_id,badge_key) DO NOTHING RETURNING id",[userId,badgeKey,actorId]);
  if(q.rowCount)await pool.query("INSERT INTO badge_audit(target_user_id,actor_user_id,badge_key,action) VALUES($1,$2,$3,'grant')",[userId,actorId,badgeKey]);
