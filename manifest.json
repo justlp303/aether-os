@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Aether OS",
+  "short_name": "Aether OS",
+  "description": "Your apps. Your files. Your world.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#090b20",
+  "theme_color": "#090b20",
+  "icons": [
+    {
+      "src": "/aether-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
