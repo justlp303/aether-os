@@ -70,8 +70,12 @@ CREATE TABLE IF NOT EXISTS hub_presence (
  x double precision NOT NULL DEFAULT 0,
  z double precision NOT NULL DEFAULT 0,
  display_name varchar(18) NOT NULL DEFAULT 'Player',
- updated_at timestamptz NOT NULL DEFAULT now()
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ camera_yaw double precision NOT NULL DEFAULT 0,
+ camera_pitch double precision NOT NULL DEFAULT 0
 );
+ALTER TABLE hub_presence ADD COLUMN IF NOT EXISTS camera_yaw double precision NOT NULL DEFAULT 0;
+ALTER TABLE hub_presence ADD COLUMN IF NOT EXISTS camera_pitch double precision NOT NULL DEFAULT 0;
 
 -- Group chat storage: a conversation has members and a shared message history.
 CREATE TABLE IF NOT EXISTS chat_groups (
