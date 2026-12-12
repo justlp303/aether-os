@@ -330,12 +330,12 @@ const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolv
 const model=gltf.scene,bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
 model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.16);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.82);if(m&&m.emissive)m.emissive.setRGB(.035,.028,.018)})}});
 const assetName=file.name.toLowerCase();
-const baseName=assetName.split("/").pop().replace(/\\.glb$/i,"");
-// Classify by the actual model filename, not its parent folder (otherwise every
-// prop inside a folder named "Buildings" gets stacked into the same house slots).
-const building=/(^|[_\\-\\s])(sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building)([_\\-\\s]|$)/i.test(baseName);
+const baseName=assetName.split("/").pop().replace(/\.glb$/i,"");
+// Classify by the actual model filename, not its parent folder.
+const buildingCandidate=/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
+const building=buildingCandidate&&buildingCount<10;
 if(building){
-  const special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(assetName);
+  const special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(baseName);
   const targetHeight=special?11.5:9.4;
   model.scale.setScalar(targetHeight/Math.max(.01,size.y));
   const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
@@ -355,7 +355,7 @@ if(building){
   model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
   // Keep smaller props around the outer village lots rather than scattering
   // them through the street or on top of the houses.
-  const propSlots=[[-39,-25],[-39,-15],[-39,-5],[-39,5],[-39,15],[-39,25],[39,-25],[39,-15],[39,-5],[39,5],[39,15],[39,25],[-18,38],[-6,38],[6,38],[18,38]];
+  const propSlots=[];for(let row=0;row<8;row++)for(const px of [-46,-40,-34,34,40,46])propSlots.push([px,-28+row*8]);
   const p=propSlots[propCount%propSlots.length];
   model.position.x+=p[0];model.position.z+=p[1];model.rotation.y=(propCount%4)*Math.PI/2;
   propCount++;
