@@ -33,3 +33,31 @@ body.aether-installed-os .dock{z-index:25}
 @media(max-width:900px){#aether-os-update1{grid-template-columns:minmax(145px,.72fr) minmax(300px,1.6fr) minmax(155px,.75fr);gap:9px}.a1-side{padding:12px 9px}.a1-shortcut{gap:8px;padding:8px}.a1-shortcut-icon{width:31px;height:31px;flex-basis:31px}}
 @media(max-width:680px){body.aether-installed-os .desktop{height:calc(100vh - 56px);padding:10px 10px 76px;overflow:auto}#aether-os-update1{height:auto;min-height:100%;grid-template-columns:1fr;grid-template-areas:"ai" "games" "files";grid-template-rows:minmax(440px,58vh) auto auto}.a1-ai-panel{grid-area:ai}.a1-games{grid-area:games}.a1-files{grid-area:files}.a1-side{padding:13px}.a1-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.a1-side-note{display:none}.a1-ai-frame-wrap{min-height:350px}body.aether-installed-os .window{width:calc(100vw - 16px);height:calc(100vh - 105px)}}
 @media(prefers-reduced-motion:reduce){.a1-shortcut{transition:none}}
+
+/* Seelen-inspired shell modules */
+body.aether-installed-os .topbar{height:52px;padding:0 18px;background:rgba(7,9,24,.82);border-bottom:1px solid #ffffff16}
+body.aether-installed-os .desktop{height:calc(100vh - 52px);padding-top:13px}
+.a1-top-tools{display:flex;align-items:center;gap:7px;margin-left:auto;margin-right:15px}
+.a1-workspaces{display:flex;gap:4px;padding:4px;border:1px solid #ffffff15;border-radius:11px;background:#ffffff07}
+.a1-workspace{min-width:28px;height:26px;border:0;border-radius:7px;background:transparent;color:#b4b3d2;font-size:10px}
+.a1-workspace[aria-pressed=true]{background:linear-gradient(135deg,#8969ed,#477fc8);color:white}
+.a1-top-action{height:30px;padding:0 10px;border:1px solid #ffffff17;border-radius:9px;background:#ffffff08;color:#e4e0ff;font-size:10px}
+.a1-top-flyout{position:fixed;z-index:60;right:16px;top:60px;width:min(300px,calc(100vw - 32px));padding:15px;border:1px solid #b9adff44;border-radius:16px;background:rgba(12,15,37,.97);box-shadow:0 22px 70px #0009;backdrop-filter:blur(25px)}
+.a1-flyout-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.a1-flyout-grid button{padding:11px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff09;color:#eeeaff;text-align:left;font-size:11px}
+.a1-launcher{position:fixed;z-index:80;inset:0;display:grid;place-items:start center;padding:12vh 16px;background:#03051199;backdrop-filter:blur(12px)}
+.a1-launcher-card{width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;padding:17px;border:1px solid #b8aaff55;border-radius:20px;background:#0d1028;box-shadow:0 30px 100px #000b}
+.a1-launcher-search{width:100%;padding:14px;border:1px solid #a995ff55;border-radius:12px;background:#ffffff0b;color:white;font:inherit}
+.a1-launcher-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;overflow:auto;margin-top:12px}
+.a1-launcher-results button{display:flex;gap:10px;align-items:center;padding:11px;border:1px solid #ffffff13;border-radius:11px;background:#ffffff08;color:#eeeaff;text-align:left}
+.a1-launcher-results button:hover{background:#8d75e833}
+body.aether-installed-os .dock{height:66px;min-width:340px;padding:0 16px;gap:9px;border-radius:22px;background:#0e112ac9;border-color:#ffffff2b;box-shadow:0 18px 55px #0008}
+body.aether-installed-os .dock button{width:42px;height:42px;border-radius:14px;transition:transform .18s}
+body.aether-installed-os .dock button:hover{transform:translateY(-5px) scale(1.08)}
+body.aether-installed-os .window.a1-tile-left{left:10px;top:62px;transform:none;width:calc(50% - 16px);height:calc(100% - 145px)}
+body.aether-installed-os .window.a1-tile-right{left:calc(50% + 6px);top:62px;transform:none;width:calc(50% - 16px);height:calc(100% - 145px)}
+body.aether-installed-os .window.a1-tile-full{left:10px;top:62px;transform:none;width:calc(100% - 20px);height:calc(100% - 145px)}
+body.aether-installed-os .window.a1-tile-center{left:50%;top:50%;transform:translate(-50%,-50%);width:min(980px,calc(100vw - 36px));height:min(700px,calc(100vh - 145px))}
+.a1-window-tools{display:flex;align-items:center;gap:5px;margin-left:auto;margin-right:9px}
+.a1-window-tools button{height:24px;min-width:26px;padding:0 7px;border:1px solid #ffffff17;border-radius:7px;background:#ffffff08;color:#d0caff;font-size:10px}
+@media(max-width:680px){body.aether-installed-os .topbar{padding:0 9px}.a1-top-tools{gap:3px;margin-right:5px}.a1-workspace{min-width:23px}.a1-top-action{padding:0 6px;font-size:9px}body.aether-installed-os .dock{height:56px;min-width:0;padding:0 9px;gap:5px}body.aether-installed-os .dock button{width:34px;height:34px}.a1-launcher-results{grid-template-columns:1fr}body.aether-installed-os .window.a1-tile-left,body.aether-installed-os .window.a1-tile-right,body.aether-installed-os .window.a1-tile-full{left:8px;top:58px;width:calc(100% - 16px);height:calc(100% - 125px)}}
