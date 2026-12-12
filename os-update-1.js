@@ -6,13 +6,24 @@
  const desktop=document.querySelector(".desktop"),topbar=document.querySelector(".topbar"),dock=document.querySelector(".dock"),win=document.querySelector("#app-window");
  if(!desktop||!topbar||!dock||document.getElementById("aether-os-update1"))return;
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
- const games=[["run","Aether Run","Platform adventure","➤"],["chess","Aether Chess","Strategy and puzzles","♞"],["hub","3D Hub","Explore the social world","◇"],["chat","Aether Chat","Messages and groups","☏"]];
- const files=[["files","File Manager","Browse cloud files","▰"],["notes","Notes","Saved notes","▤"],["files","Downloads","Your downloads","⇩"],["files","Documents","Stored documents","▧"]];
+ const leftApps=["run","chess","hub","chat","mail","video","news"];
+ const rightApps=["files","browser","notes","calculator","calendar","tasks","settings","system","account","admin","updates"];
+ const appMeta={
+  news:["Aether News","Announcements and releases","✦"],account:["Account","Your Aether identity","◉"],ai:["Aether AI","Your AI workspace","✧"],files:["File Manager","Files, folders and downloads","▰"],mail:["Aether Mail","Your Aether inbox","✉"],video:["Aether Video","Community videos and uploads","▶"],browser:["Browser","Explore the web","◎"],notes:["Notes","Saved notes and ideas","▤"],calculator:["Calculator","Quick calculations","＋"],calendar:["Calendar","Dates and schedule","▦"],tasks:["Tasks","Your task list","☑"],settings:["Settings","Personalize Aether OS","⚙"],system:["System Info","Device and app information","ⓘ"],chat:["Aether Chat","Messages and groups","☏"],run:["Aether Run","Platform adventure","➤"],chess:["Aether Chess","Strategy and puzzles","♞"],hub:["3D Hub","Explore the social world","◇"],updates:["Aether Updates","Release notes and progress","✦"],admin:["Aether Admin","Administrator tools","♛"]
+ };
+ const appButtons=()=>[...document.querySelectorAll(".desktop-icons [data-app]")];
+ const appLabel=id=>{const b=appButtons().find(x=>x.dataset.app===id);return b?.innerText.trim().replace(/\\s+/g," ")||appMeta[id]?.[0]||id};
+ const makeItems=ids=>ids.filter(id=>id!=="ai"&&appButtons().some(b=>b.dataset.app===id)).map(id=>[id,appLabel(id),appMeta[id]?.[1]||"Open "+appLabel(id),appMeta[id]?.[2]||"✦"]);
  function panel(cls,title,tag,items){const p=el("section","a1-panel a1-side "+cls),head=el("div","a1-heading"),h=el("h2","",title),label=el("span","a1-kicker",tag),list=el("div","a1-shortcuts");head.append(h,label);items.forEach(([id,name,desc,glyph])=>{const b=el("button","a1-shortcut"),ico=el("span","a1-shortcut-icon",glyph),copy=el("span","a1-shortcut-copy"),strong=el("strong","",name),small=el("small","",desc);b.type="button";copy.append(strong,small);b.append(ico,copy);b.onclick=()=>launch(id);list.append(b)});p.append(head,list,el("div","a1-side-note",cls==="a1-games"?"Your games, ready when you are.":"Your files and personal workspace tools."));return p}
  const shell=el("section");shell.id="aether-os-update1";shell.setAttribute("aria-label","Aether OS desktop workspace");
  const ai=el("section","a1-panel a1-ai-panel"),head=el("div","a1-ai-head"),brand=el("div","a1-ai-brand"),orb=el("span","a1-ai-orb","✦"),names=el("span"),name=el("strong","","Aether AI"),sub=el("small","","Your intelligent workspace"),live=el("span","a1-live","READY"),wrap=el("div","a1-ai-frame-wrap"),frame=el("iframe","a1-ai-frame");
  names.append(name,sub);brand.append(orb,names);head.append(brand,live);frame.title="Aether AI";frame.src="https://aetherai32.netlify.app/";frame.allow="clipboard-read; clipboard-write";wrap.append(frame);ai.append(head,wrap);
- shell.append(panel("a1-games","Game Library","PLAY",games),ai,panel("a1-files","File Organizer","YOUR FILES",files));desktop.append(shell);
+ shell.append(panel("a1-games","Apps & Games","EXPLORE",makeItems(leftApps)),ai,panel("a1-files","Workspace & Files","TOOLS",makeItems(rightApps)));desktop.append(shell);
+ // Admin and any future apps added after sign-in appear automatically in the side panels and launcher.
+ const syncAppPanels=()=>{const left=shell.querySelector(".a1-games .a1-shortcuts"),right=shell.querySelector(".a1-files .a1-shortcuts");if(!left||!right)return;left.replaceChildren();right.replaceChildren();makeItems(leftApps).forEach(item=>addShortcut(left,item));makeItems(rightApps).forEach(item=>addShortcut(right,item));};
+ function addShortcut(list,[id,label,description,glyph]){const b=el("button","a1-shortcut"),ico=el("span","a1-shortcut-icon",glyph),copy=el("span","a1-shortcut-copy"),strong=el("strong","",label),small=el("small","",description);b.type="button";copy.append(strong,small);b.append(ico,copy);b.onclick=()=>launch(id);list.append(b)}
+ syncAppPanels();
+ new MutationObserver(syncAppPanels).observe(document.querySelector(".desktop-icons"),{childList:true});
  function launch(id){window.openApp?.(id)}
  const tools=el("div","a1-top-tools"),spaces=el("div","a1-workspaces");let active=1;const saved={1:null,2:null,3:null};
  for(let i=1;i<=3;i++){const b=el("button","a1-workspace",String(i));b.type="button";b.setAttribute("aria-pressed",String(i===1));b.title="Workspace "+i;b.onclick=()=>{if(i===active)return;saved[active]=win.hidden?null:window.aetherCurrentApp||null;active=i;spaces.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-pressed",String(j+1===active)));if(saved[i])launch(saved[i]);else win.hidden=true;desktop.dataset.workspace=String(i)};spaces.append(b)}
