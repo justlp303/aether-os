@@ -85,7 +85,8 @@ const shipped=[
 ["First-person and third-person views","Switch camera modes, with smoother mouse look and camera-relative movement."],
 ["Medieval village environment","A village plaza with paths, buildings, market areas, trees, and gathering spots."],
 ["Full 3D Zone rebuild","Rebuilds the medieval village from the imported GLB pack, placing the buildings along both sides of the street and distributing every remaining prop into market, garden, and outer-lane lots."],
-["Village lighting and street polish","Brighter natural daylight, softer shadows, improved building readability, and connected paths on both sides of the main street."],
+["Village lighting and street polish","Brighter natural daylight, warmer fill lighting, and improved readability for imported building materials."],
+["Open spawn plaza and prop cleanup","Removed placeholder crate and fence clutter from spawn; relocated imported props to the outer village lanes so the central plaza stays open."],
 ["Aether Chess","Legal moves, check/checkmate, draws, promotion, and fixes for the chess rules library and board sizing."],
 ["Aether Run paper world","A paper-and-ink visual style for the platform adventure."]
 ];
@@ -220,11 +221,11 @@ try{const avatar=await new Promise((resolve,reject)=>gltfLoader.load("/evonx-bla
 if(stopped)return;
 const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x9bc6df);scene.fog=new T.Fog(0x9bc6df,42,105);
 const camera=new T.PerspectiveCamera(58,1,.1,180);camera.position.set(0,12,20);
-const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;renderer.outputColorSpace=T.SRGBColorSpace;canvas.replaceChildren(renderer.domElement);renderer.domElement.style.width="100%";renderer.domElement.style.height="440px";renderer.domElement.style.display="block";renderer.domElement.tabIndex=0;
-scene.add(new T.HemisphereLight(0xe8f5ff,0x9a966f,3.0));
-const sun=new T.DirectionalLight(0xfff1d8,2.6);sun.position.set(-22,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.035;sun.shadow.radius=5;scene.add(sun);
-const fill=new T.DirectionalLight(0xc7e2ff,1.25);fill.position.set(24,18,-24);scene.add(fill);
-scene.add(new T.AmbientLight(0xffffff,0.55));
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.52;renderer.outputColorSpace=T.SRGBColorSpace;canvas.replaceChildren(renderer.domElement);renderer.domElement.style.width="100%";renderer.domElement.style.height="440px";renderer.domElement.style.display="block";renderer.domElement.tabIndex=0;
+scene.add(new T.HemisphereLight(0xe8f5ff,0xb4a27c,4.2));
+const sun=new T.DirectionalLight(0xfff4df,3.6);sun.position.set(-22,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.035;sun.shadow.radius=5;scene.add(sun);
+const fill=new T.DirectionalLight(0xe1edff,2.0);fill.position.set(24,18,-24);scene.add(fill);
+scene.add(new T.AmbientLight(0xffffff,0.9));
 const mat=(color,roughness=.9)=>new T.MeshStandardMaterial({color,roughness});
 const wood=mat(0x79502e),darkWood=mat(0x4b3022),plaster=mat(0xe5cda0),cream=mat(0xf1dfb8),roof=mat(0x743b32),roof2=mat(0x57342c),stone=mat(0x898477),darkStone=mat(0x5c5b55),grass=mat(0x6d9450),leaf=mat(0x477b42),leaf2=mat(0x71964c),metal=mat(0x454b4c),water=mat(0x4d9fb0);
 function mesh(geo,material,parent,x,y,z,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -264,10 +265,7 @@ house(-7,17,1.2);tower(0,22);
 gazebo(-19,-8);bonfire(-19,-4);bench(-16,-4,Math.PI/2);
 for(let i=0;i<8;i++){tree(-23+i*6,-23,1+(i%3)*.12);tree(-23+i*6,23,.9+(i%2)*.2)}
 for(let i=0;i<7;i++){tree(-24,-17+i*5,.85);tree(24,-17+i*5,1)}
-// Fences, carts, crates and village details.
-for(let i=0;i<8;i++){mesh(new T.BoxGeometry(1.5,.85,.12),wood,scene,-18+i*1.5, .43,15);mesh(new T.BoxGeometry(1.5,.85,.12),wood,scene,18-i*1.5,.43,15)}
-function crate(x,z){mesh(new T.BoxGeometry(.8,.8,.8),wood,scene,x,.4,z);for(let i=-1;i<=1;i++)mesh(new T.BoxGeometry(.08,.86,.86),darkWood,scene,x+i*.3,.4,z+.42)}
-crate(-6,-4);crate(6,-4);crate(9,14);crate(-9,14);
+// Keep the player spawn and central plaza open; no placeholder crate piles or fence blocks.
 const portal=new T.Mesh(new T.TorusGeometry(1.1,.1,10,40),new T.MeshStandardMaterial({color:0x8a7bff,emissive:0x3322aa}));portal.position.set(0,2.5,-23);scene.add(portal);
 // Player and multiplayer representations.
 function setAvatarState(player,state){
@@ -332,12 +330,14 @@ const buildingSlots=[
 ];
 // Dedicated prop lots: market square, gardens, and both sides of the outer village lanes.
 const propSlots=[
-[-9,-7],[-6,-9],[-3,-7],[3,-7],[6,-9],[9,-7],[-9,7],[-6,9],[-3,7],[3,7],[6,9],[9,7],
-[-18,-20],[-12,-23],[-5,-24],[5,-24],[12,-23],[18,-20],
-[-18,20],[-12,23],[-5,24],[5,24],[12,23],[18,20],
-[-40,-27],[-40,-18],[-40,-9],[-40,0],[-40,9],[-40,18],[-40,27],
-[40,-27],[40,-18],[40,-9],[40,0],[40,9],[40,18],[40,27],
-[-22,-32],[-11,-34],[0,-35],[11,-34],[22,-32],[-22,32],[-11,34],[0,35],[11,34],[22,32]
+[-43,-32],[-43,-22],[-43,-12],[-43,-2],[-43,8],[-43,18],[-43,28],
+[43,-32],[43,-22],[43,-12],[43,-2],[43,8],[43,18],[43,28],
+[-34,-42],[-23,-42],[-12,-42],[0,-42],[12,-42],[23,-42],[34,-42],
+[-34,42],[-23,42],[-12,42],[0,42],[12,42],[23,42],[34,42],
+[-20,-37],[-10,-38],[10,-38],[20,-37],
+[-20,37],[-10,38],[10,38],[20,37],
+[-38,-36],[-38,36],[38,-36],[38,36],
+[-33,-4],[-33,8],[33,-4],[33,8]
 ];
 for(let i=0;i<entries.length;i++){
 const file=entries[i],buffer=await file.async("arraybuffer");
@@ -345,7 +345,7 @@ const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolv
 const model=gltf.scene;
 const assetName=file.name.toLowerCase(),baseName=assetName.split("/").pop().replace(/\.glb$/i,"");
 const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.12);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.88)})}});
+model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.32);if(m&&m.emissive)m.emissive.set(0x342718);if(m&&"emissiveIntensity" in m)m.emissiveIntensity=Math.max(m.emissiveIntensity||0,.16);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.88)})}});
 const isBuilding=/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
 if(isBuilding&&buildingCount<buildingSlots.length){
 const slot=buildingSlots[buildingCount],special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(baseName);
