@@ -361,14 +361,11 @@ materials.forEach(m=>{
 if(!m)return;
 if(m.map){
 m.color.set(0xffffff);
-m.emissive.set(0xffffff);
-m.emissiveMap=m.map;
-m.emissiveIntensity=.72;
+if(m.emissive){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.72;}
 }else{
 const base=m.color?m.color.clone():new T.Color(0xffffff);
 if(m.color)m.color.copy(base).multiplyScalar(1.45);
-m.emissive.copy(base);
-m.emissiveIntensity=.48;
+if(m.emissive){m.emissive.copy(base);m.emissiveIntensity=.48;}
 }
 m.needsUpdate=true;
 });
