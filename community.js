@@ -16,7 +16,7 @@
  css.textContent += ".account-avatar{width:22px;height:22px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:6px}";document.head.append(css);
  const baseOpen=window.openApp;
  const appNames={market:"Aether App Market",privacy:"Privacy Center",profile:"Profile Editor",badges:"Badge Collection"};
- function addIcon(id,label,glyph){if(document.querySelector('[data-app="'+id+'"]'))return;const b=el("button","desktop-icon");b.dataset.app=id;b.append(el("span","app-icon "+id+"-icon",glyph),el("span","",label));b.onclick=()=>window.openApp(id);document.querySelector(".desktop-icons").append(b)}
+ function addIcon(id,label,glyph){if(document.querySelector('[data-app="'+id+'"]'))return;const b=el("button","desktop-icon");b.dataset.app=id;const icon=el("span","app-icon "+id+"-icon");const files={market:"store-dock-1024.png",privacy:"shield-user-dock-1024.png",profile:"user-pen-dock-1024.png",badges:"award-dock-1024.png"};if(files[id])setAppIcon(icon,files[id]);else icon.textContent=glyph;b.append(icon,el("span","",label));b.onclick=()=>window.openApp(id);document.querySelector(".desktop-icons").append(b)}
  function setWindow(name){win.hidden=false;title.textContent=name;root.replaceChildren()}
  function openCommunity(id){setWindow(appNames[id]);({market:renderMarket,privacy:renderPrivacy,profile:renderProfile,badges:renderBadges})[id]()}
  window.openApp=function(id){if(appNames[id]){openCommunity(id);return}return baseOpen(id)};

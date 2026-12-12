@@ -1,6 +1,7 @@
 const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account",admin:"Aether Admin"};
 const win=document.querySelector("#app-window"),winTitle=document.querySelector("#window-name"),content=document.querySelector("#window-content");let current=null,aetherUser=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+function setAppIcon(icon,filename){icon.classList.add("has-image");const image=el("img","app-icon-image");image.src=filename;image.alt="";icon.replaceChildren(image);return icon;}
 function panel(title,description){const p=el("section","app-panel");p.append(el("h2","",title),el("p","muted",description));return p}
 function openApp(id){if(!appInfo[id])return;current=id;winTitle.textContent=appInfo[id];content.replaceChildren();win.hidden=false;
  if(id==="ai"){const f=el("iframe","ai-frame");f.title="Aether AI";f.src="https://aetherai32.netlify.app/";f.allow="clipboard-read; clipboard-write";content.append(f)}
@@ -59,7 +60,7 @@ function applyAccent(){const a=read("accent","purple");document.documentElement.
 function ensureAdminIcon(){
  if(document.querySelector('[data-app="admin"]'))return;
  const b=el("button","desktop-icon");b.dataset.app="admin";
- const icon=el("span","app-icon admin-icon","✧");const label=el("span","","Admin");
+ const icon=el("span","app-icon admin-icon");setAppIcon(icon,"crown-dock-1024.png");const label=el("span","","Aether Admin");
  b.append(icon,label);b.addEventListener("click",()=>openApp("admin"));
  document.querySelector(".desktop-icons").append(b);
 }
