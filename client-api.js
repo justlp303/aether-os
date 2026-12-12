@@ -1,10 +1,18 @@
 /* Aether OS API client: same-origin Render backend, HttpOnly session cookie. */
 window.AetherAPI = (() => {
+  const pendingGets = new Map();
   async function request(path, options={}) {
-    const res=await fetch("/api"+path,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})},...options});
-    let data={};try{data=await res.json()}catch{}
-    if(!res.ok)throw new Error(data.error||"Request failed ("+res.status+")");
-    return data;
+    const method=String(options.method||"GET").toUpperCase();
+    if(method==="GET"&&pendingGets.has(path))return pendingGets.get(path);
+    const task=(async()=>{
+      const res=await fetch("/api"+path,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})},...options});
+      let data={};try{data=await res.json()}catch{}
+      if(!res.ok)throw new Error(data.error||"Request failed ("+res.status+")");
+      return data;
+    })();
+    if(method!=="GET")return task;
+    pendingGets.set(path,task);
+    try{return await task}finally{if(pendingGets.get(path)===task)pendingGets.delete(path)}
   }
   return {
     async health(){return request("/health")},
