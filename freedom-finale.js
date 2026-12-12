@@ -44,5 +44,5 @@
  const base=window.openApp;
  window.openApp=function(id){if(id==="hub"){hub();return}if(id==="connect"){connect();return}if(id==="notifications"){notifications();return}if(id==="shield"){shield();return}if(id==="moderation"){moderation();return}return base(id)};
  function add(id,label,glyph){if($('[data-app="'+id+'"]'))return;const b=el("button","desktop-icon");b.dataset.app=id;b.append(el("span","app-icon",glyph),el("span","",label));b.onclick=()=>window.openApp(id);$(".desktop-icons").append(b)}
- [["hub","Aether Connect","✧"],["connect","Connections","⌘"],["notifications","Notifications","◉"],["shield","Aether Shield","⬡"]].forEach(x=>add(x[0],x[1],x[2]));
+ [["hub","Aether Connect","✧"],["connect","Connections","⌘"],["notifications","Notifications","◉"],["shield","Aether Shield","⬡"],["moderation","Moderation","⚑"]].forEach(x=>add(x[0],x[1],x[2]));
 })();
