@@ -221,7 +221,7 @@ try{const avatar=await new Promise((resolve,reject)=>gltfLoader.load("/evonx-bla
 if(stopped)return;
 const T=window.THREE,scene=new T.Scene();scene.background=new T.Color(0x9bc6df);scene.fog=new T.Fog(0x9bc6df,42,105);
 const camera=new T.PerspectiveCamera(58,1,.1,180);camera.position.set(0,12,20);
-const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.52;renderer.outputColorSpace=T.SRGBColorSpace;canvas.replaceChildren(renderer.domElement);renderer.domElement.style.width="100%";renderer.domElement.style.height="440px";renderer.domElement.style.display="block";renderer.domElement.tabIndex=0;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;renderer.outputColorSpace=T.SRGBColorSpace;canvas.replaceChildren(renderer.domElement);renderer.domElement.style.width="100%";renderer.domElement.style.height="440px";renderer.domElement.style.display="block";renderer.domElement.tabIndex=0;
 scene.add(new T.HemisphereLight(0xe8f5ff,0xb4a27c,4.2));
 const sun=new T.DirectionalLight(0xfff4df,3.6);sun.position.set(-22,38,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.035;sun.shadow.radius=5;scene.add(sun);
 const fill=new T.DirectionalLight(0xe1edff,2.0);fill.position.set(24,18,-24);scene.add(fill);
@@ -323,12 +323,19 @@ try{
 const response=await fetch("/aether-medieval-village-glb-import.zip");if(!response.ok)throw Error("Village archive download failed.");
 const archive=await JSZip.loadAsync(await response.arrayBuffer());
 const entries=Object.values(archive.files).filter(f=>!f.dir&&f.name.toLowerCase().endsWith(".glb"));
-let added=0,buildingCount=0,propCount=0;
-const buildingSlots=[
-{x:-29,z:-22,rot:Math.PI/2},{x:-29,z:-9,rot:Math.PI/2},{x:-29,z:4,rot:Math.PI/2},{x:-29,z:17,rot:Math.PI/2},{x:-29,z:30,rot:Math.PI/2},
-{x:29,z:-22,rot:-Math.PI/2},{x:29,z:-9,rot:-Math.PI/2},{x:29,z:4,rot:-Math.PI/2},{x:29,z:17,rot:-Math.PI/2},{x:29,z:30,rot:-Math.PI/2}
+let added=0,buildingCount=0,propCount=0,houseCount=0;
+const houseSlots=[
+{x:-12,z:-10,rot:Math.PI/2},{x:-12,z:0,rot:Math.PI/2},{x:-12,z:10,rot:Math.PI/2},
+{x:12,z:-10,rot:-Math.PI/2},{x:12,z:0,rot:-Math.PI/2},{x:12,z:10,rot:-Math.PI/2}
 ];
-// Dedicated prop lots: market square, gardens, and both sides of the outer village lanes.
+const serviceSlots=[
+{match:/inn|tavern/,x:-7,z:-17,rot:Math.PI},
+{match:/blacksmith|smithy|smith/,x:7,z:17,rot:0},
+{match:/mill|sawmill/,x:-22,z:17,rot:0},
+{match:/bell.?tower|tower/,x:0,z:22,rot:0},
+{match:/stable/,x:22,z:17,rot:0},
+{match:/shop/,x:7,z:-17,rot:Math.PI}
+];
 const propSlots=[
 [-43,-32],[-43,-22],[-43,-12],[-43,-2],[-43,8],[-43,18],[-43,28],
 [43,-32],[43,-22],[43,-12],[43,-2],[43,8],[43,18],[43,28],
@@ -339,22 +346,58 @@ const propSlots=[
 [-38,-36],[-38,36],[38,-36],[38,36],
 [-33,-4],[-33,8],[33,-4],[33,8]
 ];
-for(let i=0;i<entries.length;i++){
-const file=entries[i],buffer=await file.async("arraybuffer");
+const importedBuildings=[],importedProps=[];
+for(const file of entries){
+const buffer=await file.async("arraybuffer");
 const gltf=await new Promise((resolve,reject)=>gltfLoader.parse(buffer,"",resolve,reject));
 const model=gltf.scene;
 const assetName=file.name.toLowerCase(),baseName=assetName.split("/").pop().replace(/\.glb$/i,"");
 const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
-model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{if(m&&m.color)m.color.multiplyScalar(1.32);if(m&&m.emissive)m.emissive.set(0x342718);if(m&&"emissiveIntensity" in m)m.emissiveIntensity=Math.max(m.emissiveIntensity||0,.16);if(m&&"roughness" in m)m.roughness=Math.min(m.roughness,.88)})}});
-const isBuilding=/sawmill|inn|house|cottage|stable|blacksmith|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
-if(isBuilding&&buildingCount<buildingSlots.length){
-const slot=buildingSlots[buildingCount],special=/inn|tavern|blacksmith|mill|sawmill|bell.?tower|stable/i.test(baseName);
-model.scale.setScalar((special?11.5:9.8)/Math.max(.01,size.y));
+model.traverse(o=>{
+if(!o.isMesh)return;
+o.castShadow=true;o.receiveShadow=false;
+const materials=Array.isArray(o.material)?o.material:[o.material];
+materials.forEach(m=>{
+if(!m)return;
+if(m.map){
+m.color.set(0xffffff);
+m.emissive.set(0xffffff);
+m.emissiveMap=m.map;
+m.emissiveIntensity=.72;
+}else{
+const base=m.color?m.color.clone():new T.Color(0xffffff);
+if(m.color)m.color.copy(base).multiplyScalar(1.45);
+m.emissive.copy(base);
+m.emissiveIntensity=.48;
+}
+m.needsUpdate=true;
+});
+});
+const isBuilding=/sawmill|inn|house|cottage|stable|blacksmith|smithy|mill|bell.?tower|tower|shop|tavern|building/i.test(baseName);
+if(isBuilding)importedBuildings.push({model,baseName,size});
+else importedProps.push({model,baseName,size});
+}
+importedBuildings.sort((a,b)=>a.baseName.localeCompare(b.baseName));
+const usedServices=new Set(),usedHouses=new Set();
+for(const asset of importedBuildings){
+const {model,baseName,size}=asset;
+let slotIndex=serviceSlots.findIndex((slot,index)=>!usedServices.has(index)&&slot.match.test(baseName));
+let slot,service=false;
+if(slotIndex>=0){slot=serviceSlots[slotIndex];usedServices.add(slotIndex);service=true}
+else{
+slotIndex=houseSlots.findIndex((_,index)=>!usedHouses.has(index));
+if(slotIndex<0){importedProps.push(asset);continue}
+slot=houseSlots[slotIndex];usedHouses.add(slotIndex);houseCount++;
+}
+const targetHeight=service?9.2:8.4;
+model.scale.setScalar(targetHeight/Math.max(.01,size.y));
 const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());
 model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
 model.position.x+=slot.x;model.position.z+=slot.z;model.rotation.y=slot.rot;
-buildingCount++;
-}else{
+scene.add(model);buildingCount++;added++;
+}
+for(let i=0;i<importedProps.length;i++){
+const asset=importedProps[i],{model,baseName,size}=asset;
 const foliage=/tree|bush|plant|flower|shrub/i.test(baseName);
 const largeProp=/cart|wagon|fountain|well|statue|fence|gate|bridge|windmill/i.test(baseName);
 const targetHeight=foliage?3.6:largeProp?3.1:2.25;
@@ -364,13 +407,11 @@ model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.m
 const slot=propSlots[propCount%propSlots.length];
 model.position.x+=slot[0];model.position.z+=slot[1];
 model.rotation.y=(propCount%4)*Math.PI/2;
-propCount++;
-}
-scene.add(model);added++;
+scene.add(model);propCount++;added++;
 }
 // Imported architecture replaces the procedural placeholder houses so the zone reads as one coherent GLB-built village.
 if(buildingCount)for(const placeholder of villageHouseGroups)placeholder.visible=false;
-status.textContent="3D Zone rebuilt · "+added+" / "+entries.length+" GLB assets placed · "+buildingCount+" buildings · "+propCount+" props · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
+status.textContent="3D Zone rebuilt · "+added+" / "+entries.length+" GLB assets placed · "+buildingCount+" buildings ("+houseCount+" houses) · "+propCount+" props · "+(avatarTemplate?"EvonX avatar loaded":"fallback avatar")+" · multiplayer connecting…";
 }catch(e){console.warn("Village pack load failed",e);status.textContent="Village loaded · model pack issue: "+e.message}
 })();
 function animate(t){if(stopped)return;requestAnimationFrame(animate);const dt=Math.min(.045,(t-last)/1000||0);last=t;const forward=(keys.w||keys.arrowup)?1:(keys.s||keys.arrowdown)?-1:0,side=(keys.d||keys.arrowright)?1:(keys.a||keys.arrowleft)?-1:0,speed=(crouching?2.3:6.2)*dt,mag=Math.hypot(forward,side)||1,moveForward=forward/mag,moveSide=side/mag,moveX=(Math.sin(cameraYaw)*moveForward+Math.cos(cameraYaw)*moveSide),moveZ=(-Math.cos(cameraYaw)*moveForward+Math.sin(cameraYaw)*moveSide);x+=moveX*speed;z+=moveZ*speed;x=Math.max(-48,Math.min(48,x));z=Math.max(-48,Math.min(48,z));me.position.set(x,crouching?-.22:0,z);me.userData.body.scale.y=crouching?.62:1;me.userData.head.position.y=crouching?1.22:1.72;if(forward||side)heading=Math.atan2(moveX,-moveZ);me.rotation.y=heading;const cameraBlend=1-Math.exp(-14*dt);cameraYaw+=(targetCameraYaw-cameraYaw)*cameraBlend;cameraPitch+=(targetCameraPitch-cameraPitch)*cameraBlend;if(emote&&t<emoteUntil){me.rotation.z=emote==="wave"?Math.sin(t*.02)*.18:Math.sin(t*.012)*.3;me.position.y+=(emote==="dance"?Math.abs(Math.sin(t*.012))*.18:0)}else{emote="";me.rotation.z=0}if(firstPerson){const eyeY=crouching?1.28:1.62,cp=Math.cos(cameraPitch);camera.position.set(x,eyeY,z);camera.lookAt(x+Math.sin(cameraYaw)*cp,eyeY+Math.sin(cameraPitch),z-Math.cos(cameraYaw)*cp)}else{const backX=x-Math.sin(cameraYaw)*10,backZ=z+Math.cos(cameraYaw)*10;camera.position.x+=(backX-camera.position.x)*.12;camera.position.z+=(backZ-camera.position.z)*.12;camera.position.y+=(7+cameraPitch*4-camera.position.y)*.12;camera.lookAt(x,1.15+cameraPitch*5,z)}setAvatarState(me,emote&&t<emoteUntil?emote:(crouching?"crouch":(forward||side?"walk":"idle")));
