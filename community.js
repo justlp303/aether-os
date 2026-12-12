@@ -103,7 +103,24 @@
   data.badges.forEach(b=>{const label=el("label","community-check"),cb=el("input");cb.type="checkbox";cb.checked=chosen.has(b.badge_key);cb.onchange=()=>cb.checked?chosen.add(b.badge_key):chosen.delete(b.badge_key);const pill=badgePill(b);label.append(cb,pill);badgeWrap.append(label)});
   wrap.append(el("h3","","Featured badges"),badgeWrap);const save=btn("Save profile",async()=>{save.disabled=true;try{await api("/community/profile",{method:"PUT",body:JSON.stringify({...pr,displayName:display.value,bio:bio.value,avatarUrl:avatarData,bannerUrl:bannerData,selectedBadges:[...chosen]})});st.textContent="Profile saved.";refreshAccountChip(); }catch(e){st.textContent=e.message}finally{save.disabled=false}});wrap.append(save);p.append(wrap,st);
  }
- function badgePill(b){const pill=el("span","community-badge "+(b.rarity||"standard")),symbol=el("img","badge-symbol");const badgeIcons={admin:"achievement-admin.svg",grandmaster:"achievement-grandmaster.svg",creator:"achievement-creator.svg",explorer:"achievement-explorer.svg",early_supporter:"achievement-early-supporter.svg",community_star:"achievement-community-star.svg",bug_hunter:"achievement-bug-hunter.svg"};symbol.src=badgeIcons[b.badge_key]||"award-dock-1024.png";symbol.alt="";symbol.loading="lazy";if(b.badge_key==="bug_hunter"){pill.style.borderColor="#b995ff";pill.style.background="linear-gradient(120deg,#9a69f244,#7045dc33)";}pill.append(symbol,el("span","",b.name));pill.title=b.description||b.name;return pill}
+ function badgePill(b){
+  const pill=el("span","community-badge "+(b.rarity||"standard"));
+  const badgeIcons={
+   plus:"assets/badge-icons/diamond.png",
+   admin:"assets/badge-icons/crown.png",
+   bug_hunter:"assets/badge-icons/bug%20hunter.png",
+   grandmaster:"assets/badge-icons/Queen.png",
+   creator:"assets/badge-icons/dev.jpeg",
+   early_supporter:"assets/badge-icons/I%20WAS%20HERE%20SECNE%20THE%20BEGGINING.jpeg"
+  };
+  const symbol=el("img","badge-symbol");
+  symbol.src=badgeIcons[b.badge_key]||"award-dock-1024.png";
+  symbol.alt=b.name||"Achievement badge";
+  symbol.loading="lazy";
+  pill.append(symbol,el("span","",b.name));
+  pill.title=b.description||b.name;
+  return pill;
+ }
  async function renderBadges(){
   const p=panel("Badge Collection","Earn badges by exploring Aether, publishing apps, and being recognized by the community.");const st=status(p,"Loading badges…");try{const r=await api("/badges/catalog");const earned=new Set(r.earned.map(b=>b.badge_key)),grid=el("div","community-grid");
    r.catalog.forEach(b=>{const card=el("article","community-card");card.append(badgePill(b),el("h3","",b.name),el("p","",b.description),el("p","community-small",earned.has(b.badge_key)?"Earned":"Not earned yet"));if(b.badge_key==="grandmaster")card.append(el("p","community-small","Awarded by an Aether administrator after chess mastery is verified."));grid.append(card)});p.append(grid);
