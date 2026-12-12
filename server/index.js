@@ -116,9 +116,10 @@ app.get("/api/community/profile",auth,async(req,res)=>{try{
  }catch(e){console.error("community profile",e.message);res.status(500).json({error:"Could not load your community profile."});}});
 app.put("/api/community/profile",auth,async(req,res)=>{try{
  const p=req.body||{},displayName=String(p.displayName||req.user.username).replace(/[<>]/g,"").trim().slice(0,32),bio=String(p.bio||"").replace(/[<>]/g,"").slice(0,280);
- const avatarUrl=String(p.avatarUrl||"").slice(0,140000),bannerUrl=String(p.bannerUrl||"").slice(0,140000);
+ const avatarUrl=String(p.avatarUrl||"").slice(0,140000),bannerUrl=String(p.bannerUrl||"").slice(0,700000);
  const validImage=v=>!v||/^https:\/\//i.test(v)||/^data:image\/(png|jpeg|webp|gif);base64,/i.test(v);
  if(!validImage(avatarUrl)||!validImage(bannerUrl))return res.status(400).json({error:"Profile images must be HTTPS image URLs or supported image uploads."});
+ if(/^data:image\//i.test(bannerUrl)&&Buffer.from(bannerUrl.slice(bannerUrl.indexOf(",")+1),"base64").length>500000)return res.status(413).json({error:"Profile banners must be 500 KB or smaller after resizing."});
  const visibility=["public","friends","private"].includes(p.visibility)?p.visibility:"public",online=["everyone","friends","nobody"].includes(p.onlineVisibility)?p.onlineVisibility:"friends",messages=["everyone","friends","nobody"].includes(p.messagePrivacy)?p.messagePrivacy:"everyone";
  const selected=Array.isArray(p.selectedBadges)?p.selectedBadges.map(x=>String(x).slice(0,40)).slice(0,8):[];
  const owned=await pool.query("SELECT badge_key FROM user_badges WHERE user_id=$1 AND badge_key=ANY($2::text[])",[req.user.sub,selected]);
@@ -127,6 +128,24 @@ app.put("/api/community/profile",auth,async(req,res)=>{try{
  [req.user.sub,displayName,bio,avatarUrl,bannerUrl,visibility,online,p.allowFriendRequests!==false,messages,p.shareActivity!==false,allowed]);
  res.json({ok:true});
  }catch(e){console.error("community profile save",e.message);res.status(500).json({error:"Could not save profile settings."});}});
+
+app.get("/api/community/profiles/:username",auth,async(req,res)=>{try{
+ const username=String(req.params.username||"").toLowerCase();
+ const user=await pool.query("SELECT id,username FROM users WHERE username=$1",[username]);
+ if(!user.rows[0])return res.status(404).json({error:"Aether profile not found."});
+ const profile=await pool.query("SELECT display_name,bio,avatar_url,banner_url,profile_visibility,share_activity,selected_badges FROM user_profiles WHERE user_id=$1",[user.rows[0].id]);
+ const own=profile.rows[0]||{};
+ if(own.profile_visibility==="private"&&user.rows[0].id!==req.user.sub)return res.status(404).json({error:"This profile is private."});
+ if(own.profile_visibility==="friends"&&user.rows[0].id!==req.user.sub)return res.status(403).json({error:"Friends-only profiles are not available until friend connections are enabled."});
+ const selected=Array.isArray(own.selected_badges)?own.selected_badges:[];
+ const [badges,apps,posts]=await Promise.all([
+  pool.query("SELECT b.badge_key,b.name,b.description,b.icon,b.rarity FROM user_badges ub JOIN badge_catalog b ON b.badge_key=ub.badge_key WHERE ub.user_id=$1 AND ub.badge_key=ANY($2::text[]) ORDER BY ub.awarded_at",[user.rows[0].id,selected]),
+  pool.query("SELECT a.id,a.name,a.description,a.version,a.icon_data,(SELECT count(*)::int FROM community_app_installs i WHERE i.app_id=a.id) AS installs FROM community_apps a WHERE a.creator_id=$1 ORDER BY a.updated_at DESC LIMIT 50",[user.rows[0].id]),
+  own.share_activity===false?Promise.resolve({rows:[]}):pool.query("SELECT p.id,p.caption,p.created_at,m.resource_type,m.secure_url FROM video_posts p JOIN media_assets m ON m.id=p.media_id WHERE p.user_id=$1 ORDER BY p.created_at DESC LIMIT 30",[user.rows[0].id])
+ ]);
+ res.json({username:user.rows[0].username,profile:{displayName:own.display_name||username,bio:own.bio||"",avatarUrl:own.avatar_url||"",bannerUrl:own.banner_url||""},badges:badges.rows,apps:apps.rows,posts:posts.rows});
+ }catch(e){console.error("public profile",e.message);res.status(500).json({error:"Could not load this Aether profile."});}});
+
 app.get("/api/badges/catalog",auth,async(req,res)=>{try{
  if(isAetherAdmin(req.user.username))await awardBadge(req.user.sub,"admin");
  const [catalog,owned]=await Promise.all([
