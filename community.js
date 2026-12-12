@@ -57,7 +57,7 @@
    const name=input("App name",existing?.name||""),desc=el("textarea","community-input");desc.placeholder="What does your app do?";desc.value=existing?.description||"";
    const version=input("Version",existing?.version||"1.0.0"),html=el("input","community-input");html.type="file";html.accept=".html,text/html";
    const extras=el("input","community-input");extras.type="file";extras.multiple=true;extras.accept=".css,.js,text/css,text/javascript,application/javascript";
-   const icon=el("input","community-input");icon.type="file";icon.accept="image/png,image/jpeg,image/webp,image/gif";
+   const icon=el("input","community-input");icon.type="file";icon.accept="image/png,image/jpeg,image/webp,image/gif";icon.title="PNG, JPG, WEBP, or GIF up to 500 KB";
    const st=status(card,existing?"Choose replacement files if you want to change them, then save the update.":"Choose your HTML file and publish.");
    card.append(field("App name",name),field("Description",desc),field("Version",version),field("HTML app file",html),field("Optional CSS / JavaScript files",extras),field("App icon (optional)",icon));
    const publishBtn=btn(existing?"Save update":"Publish app",async()=>{
@@ -73,7 +73,7 @@
      const scripts=(await Promise.all(jsFiles.map(f=>f.text()))).map(t=>"<script>\n"+t.replace(/<\/script/gi,"<\\/script")+"\n</script>").join("\n");
      if(scripts)code=/<\/body>/i.test(code)?code.replace(/<\/body>/i,scripts+"</body>"):code+scripts;
      let iconData=existing?.icon_data||"";
-     if(icon.files[0]){if(icon.files[0].size>100000)throw Error("App icons must be 100 KB or smaller.");iconData=await readFile(icon.files[0])}
+     if(icon.files[0]){if(icon.files[0].size>500000)throw Error("App icons must be 500 KB or smaller.");iconData=await readFile(icon.files[0])}
      if(code.length>420000)throw Error("Combined HTML, CSS, and JavaScript must be 420 KB or smaller.");
      st.textContent="Uploading your app to Aether…";
      const r=await api("/market/apps",{method:"POST",body:JSON.stringify({id:existing?.id,name:name.value,description:desc.value,version:version.value,html:code,iconData})});
