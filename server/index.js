@@ -35,17 +35,17 @@ app.post("/api/auth/signup",authLimiter,async(req,res)=>{
   if(!validPassword(password))return res.status(400).json({error:"Use a password 10–72 characters long."});
   const hash=await bcrypt.hash(password,12);
   const {rows}=await pool.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username,created_at",[username,hash]);
-  setSession(res,rows[0]);res.status(201).json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(rows[0].username)}});
+  setSession(res,rows[0]);res.status(201).json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566","land001","land002"].includes(rows[0].username)}});
  }catch(e){if(e.code==="23505")return res.status(409).json({error:"That username is already taken."});console.error("signup",e.message);res.status(500).json({error:"Account could not be created."});}
 });
 app.post("/api/auth/signin",authLimiter,async(req,res)=>{
  try{const username=String(req.body.username||"").trim().toLowerCase(),password=req.body.password||"";
   const {rows}=await pool.query("SELECT id,username,password_hash FROM users WHERE username=$1",[username]);
   if(!rows[0]||!(await bcrypt.compare(password,rows[0].password_hash)))return res.status(401).json({error:"Username or password is incorrect."});
-  setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(rows[0].username)}});
+  setSession(res,rows[0]);res.json({user:{id:rows[0].id,username:rows[0].username,mailAddress:rows[0].username+".aether.mail",isAdmin:["justlp303","justlp566","land001","land002"].includes(rows[0].username)}});
  }catch(e){console.error("signin",e.message);res.status(500).json({error:"Sign in failed."});}
 });
-app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566","land001"].includes(req.user.username)}}));
+app.get("/api/auth/me",auth,(req,res)=>res.json({user:{id:req.user.sub,username:req.user.username,mailAddress:req.user.username+".aether.mail",isAdmin:["justlp303","justlp566","land001","land002"].includes(req.user.username)}}));
 app.post("/api/auth/change-password",auth,authLimiter,async(req,res)=>{
  try{
   const password=req.body.password;
@@ -76,7 +76,7 @@ app.post("/api/video/posts",auth,async(req,res)=>{try{const assetId=String(req.b
 app.get("/api/video/posts",auth,async(req,res)=>{try{const q=await pool.query("SELECT p.id,p.caption,p.created_at,m.id AS media_id,m.resource_type,m.secure_url,m.format,m.width,m.height,m.duration,m.original_filename,u.username FROM video_posts p JOIN media_assets m ON m.id=p.media_id JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100");res.json({posts:q.rows});}catch(e){console.error("video feed",e.message);res.status(500).json({error:"Could not load Aether Video."});}});
 
 
-const adminOnly=(req,res,next)=>{if(!["justlp303","justlp566","land001"].includes(req.user.username))return res.status(403).json({error:"Admin access only."});next();};
+const adminOnly=(req,res,next)=>{if(!["justlp303","justlp566","land001","land002"].includes(req.user.username))return res.status(403).json({error:"Admin access only."});next();};
 app.get("/api/admin/users",auth,adminOnly,async(_req,res)=>{try{
  const q=await pool.query("SELECT u.id,u.username,u.created_at,(SELECT count(*)::int FROM media_assets m WHERE m.user_id=u.id) AS file_count,(SELECT count(*)::int FROM video_posts p WHERE p.user_id=u.id) AS post_count,(SELECT count(*)::int FROM mail_messages mm WHERE mm.sender_id=u.id OR mm.recipient_id=u.id) AS mail_count FROM users u ORDER BY u.created_at DESC");
  res.json({users:q.rows});
