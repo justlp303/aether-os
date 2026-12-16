@@ -6,12 +6,12 @@
  const defaults=()=>({name:"Mochi",species:"cat",level:1,xp:0,coins:35,hunger:78,happiness:82,energy:90,clean:88,last:Date.now(),lastDaily:"",accessory:"none"});
  const clamp=n=>Math.max(0,Math.min(100,n));
  const load=()=>{try{return {...defaults(),...(JSON.parse(localStorage.getItem(STORE))||{})}}catch{return defaults()}};
- let pet=load(),raf=0,stopped=true,lastFrame=0;
+ let pet=load(),raf=0,stopped=true,lastFrame=0,lastMessage="";
  const save=()=>{pet.last=Date.now();localStorage.setItem(STORE,JSON.stringify(pet))};
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
  const css=el("style");
  css.textContent=`
- .pets-app{min-height:100%;padding:20px;color:#f4f2ff;background:radial-gradient(ellipse at 75% 8%,#392a70 0,transparent 40%),linear-gradient(145deg,#11152f,#171a3a 58%,#10162e);display:grid;gap:16px;align-content:start}
+ .pets-app-icon{background:linear-gradient(145deg,#a88aff,#5e76dc);box-shadow:0 8px 24px #8b70ff55}.pets-app{min-height:100%;padding:20px;color:#f4f2ff;background:radial-gradient(ellipse at 75% 8%,#392a70 0,transparent 40%),linear-gradient(145deg,#11152f,#171a3a 58%,#10162e);display:grid;gap:16px;align-content:start}
  .pets-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.pets-brand{display:flex;align-items:center;gap:10px}.pets-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#aa8cff,#596ee8);box-shadow:0 8px 28px #8669ff55;font-size:22px}.pets-brand h2{margin:0;font-size:21px;letter-spacing:.02em}.pets-brand p{margin:3px 0 0;color:#aaaed2;font-size:11px}
  .pets-wallet{border:1px solid #ffffff20;background:#ffffff0c;border-radius:999px;padding:9px 13px;color:#e8ddff;font-size:12px;font-weight:700}
  .pets-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,.8fr);gap:15px;align-items:stretch}
@@ -47,7 +47,7 @@
   const toast=el("div","pets-toast","");
   act("♡","Cuddle",()=>care("cuddle",toast),true);act("✦","Play",()=>care("play",toast));
   act("♥","Feed",()=>care("feed",toast));act("❀","Clean",()=>care("clean",toast));
-  side.append(actions,toast);layout.append(scene,side);
+  toast.textContent=lastMessage;side.append(actions,toast);layout.append(scene,side);
   const bottom=el("div","pets-bottom"),profile=el("section","pets-panel"),collection=el("section","pets-panel");
   profile.append(el("h3","","Make it yours"));
   const nameRow=el("div","pets-row"),nameInput=el("input","pets-input");nameInput.value=pet.name;nameInput.maxLength=18;nameInput.placeholder="Pet name";
@@ -102,12 +102,12 @@
   draw();updateStats();
  }
  function speciesName(v){return ({cat:"Moon Cat",fox:"Star Fox",slime:"Cloud Slime",dragon:"Tiny Dragon"})[v]||"Moon Cat"}
- function updateStats(){if(!root.querySelector(".pets-app"))return;Object.keys({hunger:1,happiness:1,energy:1,clean:1}).forEach(k=>{const n=root.querySelector(".pets-stat:nth-of-type("+({hunger:2,happiness:3,energy:4,clean:5}[k])+")");if(n){const value=n.querySelector(".pets-stat-top span:last-child"),fill=n.querySelector(".pets-fill");if(value)value.textContent=Math.round(pet[k])+"%";if(fill)fill.style.width=pet[k]+"%"}})}
+ function updateStats(){const nodes=root.querySelectorAll(".pets-stat");["hunger","happiness","energy","clean"].forEach((k,i)=>{const n=nodes[i];if(!n)return;const value=n.querySelector(".pets-stat-top span:last-child"),fill=n.querySelector(".pets-fill");if(value)value.textContent=Math.round(pet[k])+"%";if(fill)fill.style.width=pet[k]+"%"})}
  function care(kind,toast){
-  if(kind==="feed"){pet.hunger=clamp(pet.hunger+28);pet.coins=Math.max(0,pet.coins-2);toast.textContent="A tasty snack! Your pet is feeling better."}
-  if(kind==="play"){if(pet.energy<12){toast.textContent="Your pet is sleepy. Let it rest first.";return}pet.happiness=clamp(pet.happiness+22);pet.energy=clamp(pet.energy-16);toast.textContent="That was fun! Your pet earned 5 XP."}
-  if(kind==="cuddle"){pet.happiness=clamp(pet.happiness+15);toast.textContent="A little cuddle goes a long way. +3 XP."}
-  if(kind==="clean"){pet.clean=clamp(pet.clean+30);toast.textContent="All fresh and fluffy! +3 XP."}
+  if(kind==="feed"){pet.hunger=clamp(pet.hunger+28);pet.coins=Math.max(0,pet.coins-2);lastMessage="A tasty snack! Your pet is feeling better."}
+  if(kind==="play"){if(pet.energy<12){lastMessage="Your pet is sleepy. Let it rest first.";render();return}pet.happiness=clamp(pet.happiness+22);pet.energy=clamp(pet.energy-16);lastMessage="That was fun! Your pet earned 5 XP."}
+  if(kind==="cuddle"){pet.happiness=clamp(pet.happiness+15);lastMessage="A little cuddle goes a long way. +3 XP."}
+  if(kind==="clean"){pet.clean=clamp(pet.clean+30);lastMessage="All fresh and fluffy! +3 XP."}
   pet.xp+=kind==="play"?5:3;if(pet.xp>=100){pet.level+=1;pet.xp-=100;pet.coins+=15;toast.textContent+=" Level up! +15 coins."}
   save();render();
  }
