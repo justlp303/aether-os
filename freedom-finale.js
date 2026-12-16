@@ -42,7 +42,7 @@
  }
  function hub(){const p=frame("Aether Connect","A connected workspace for your Aether apps."),grid=el("div","finale-grid");[["connect","Connections","Friend requests and direct messages."],["notifications","Notifications","See new activity."],["shield","Aether Shield","Manage blocks and reports."],["mail","Aether Mail","Send Aether messages."],["video","Aether Video","Share media."],["news","Aether News","Official announcements."]].forEach(a=>{const b=el("button","finale-tile");b.append(el("b","",a[1]),note(a[2]));b.onclick=()=>window.openApp(a[0]);grid.append(b)});p.append(grid)}
  const base=window.openApp;
- window.openApp=function(id){if(id==="hub"){hub();return}if(id==="connect"){connect();return}if(id==="notifications"){notifications();return}if(id==="shield"){shield();return}if(id==="moderation"){moderation();return}return base(id)};
+ window.openApp=function(id){if(id==="aether-connect"){hub();return}if(id==="connect"){connect();return}if(id==="notifications"){notifications();return}if(id==="shield"){shield();return}if(id==="moderation"){moderation();return}return base(id)};
  function add(id,label,glyph){if($('[data-app="'+id+'"]'))return;const b=el("button","desktop-icon");b.dataset.app=id;b.append(el("span","app-icon",glyph),el("span","",label));b.onclick=()=>window.openApp(id);$(".desktop-icons").append(b)}
- [["hub","Aether Connect","✧"],["connect","Connections","⌘"],["notifications","Notifications","◉"],["shield","Aether Shield","⬡"],["moderation","Moderation","⚑"]].forEach(x=>add(x[0],x[1],x[2]));
+ [["aether-connect","Aether Connect","✧"],["connect","Connections","⌘"],["notifications","Notifications","◉"],["shield","Aether Shield","⬡"],["moderation","Moderation","⚑"]].forEach(x=>add(x[0],x[1],x[2]));
 })();
