@@ -112,7 +112,7 @@
   save();render();
  }
  const base=window.openApp;
- window.openApp=function(id){if(id==="pets"){render();return}if(!stopped){stopped=true;if(raf)cancelAnimationFrame(raf)}return base(id)};
+ window.openApp=function(id){if(id==="pets"){base(id);render();return}if(!stopped){stopped=true;if(raf)cancelAnimationFrame(raf)}return base(id)};
  const close=$("#close-window");if(close)close.addEventListener("click",()=>{stopped=true;if(raf)cancelAnimationFrame(raf)});
  if(!document.querySelector('[data-app="pets"]')){const b=el("button","desktop-icon"),icon=el("span","app-icon pets-app-icon","✿");b.dataset.app="pets";b.append(icon,el("span","","Aether Pets"));b.onclick=()=>window.openApp("pets");$(".desktop-icons").append(b)}
 })();
