@@ -195,3 +195,14 @@ CREATE TABLE IF NOT EXISTS user_reports (id uuid PRIMARY KEY DEFAULT gen_random_
 CREATE INDEX IF NOT EXISTS user_reports_queue ON user_reports(status,created_at DESC);
 CREATE TABLE IF NOT EXISTS user_notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind varchar(32) NOT NULL, title varchar(120) NOT NULL, body varchar(280) NOT NULL DEFAULT '', link varchar(80) NOT NULL DEFAULT '', is_read boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS user_notifications_feed ON user_notifications(user_id,is_read,created_at DESC);
+
+
+-- Community music library. Audio is uploaded by users and published for everyone to stream.
+CREATE TABLE IF NOT EXISTS music_tracks (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ media_id uuid NOT NULL UNIQUE REFERENCES media_assets(id) ON DELETE CASCADE,
+ title varchar(120) NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS music_tracks_feed ON music_tracks(created_at DESC);
