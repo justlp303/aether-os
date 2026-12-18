@@ -1,4 +1,4 @@
-const CACHE_NAME = "aether-os-shell-v10";
+const CACHE_NAME = "aether-os-shell-v11";
 const SHELL_FILES = [
   "/",
   "/index.html",
@@ -10,6 +10,7 @@ const SHELL_FILES = [
   "/os-update-1.js",
   "/aether-pets.js",
   "/aether-music.js",
+  "/aether-radio.js",
   "/client-api.js",
   "/script.js",
   "/apps-extra.js",
