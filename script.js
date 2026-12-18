@@ -1,4 +1,4 @@
-const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",music:"Aether Music",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account",admin:"Aether Admin",news:"Aether News"};
+const appInfo={ai:"Aether AI",files:"File Manager",mail:"Aether Mail",video:"Aether Video",music:"Aether Music",radio:"Aether Radio",browser:"Browser",notes:"Notes",calculator:"Calculator",calendar:"Calendar",tasks:"Tasks",settings:"Settings",system:"System Info",account:"Aether Account",admin:"Aether Admin",news:"Aether News"};
 const win=document.querySelector("#app-window"),winTitle=document.querySelector("#window-name"),content=document.querySelector("#window-content");let current=null,aetherUser=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function setAppIcon(icon,filename){icon.classList.add("has-image");const image=el("img","app-icon-image");image.src=filename;image.alt="";icon.replaceChildren(image);return icon;}
@@ -7,6 +7,7 @@ function openApp(id){if(!appInfo[id])return;current=id;winTitle.textContent=appI
  if(id==="ai"){const f=el("iframe","ai-frame");f.title="Aether AI";f.src="https://aetherai32.netlify.app/";f.allow="clipboard-read; clipboard-write";content.append(f)}
  else if(id==="files")renderFiles();
  else if(id==="music")renderAetherMusic();
+ else if(id==="radio")renderAetherRadio();
  else if(id==="notes")renderNotes();
  else if(id==="calculator")renderCalc();
  else if(id==="browser")renderBrowser();
